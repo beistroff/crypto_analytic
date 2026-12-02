@@ -147,3 +147,8 @@ Short notes per merged PR, newest last: what changed, why, and one number. Detai
 - `end_date` in `experiment.yaml` moves from 2026-11-19 to 2026-11-20: the last run is 16:05 UTC on 19 Nov, so the run covers 9 to 19 Nov (11 days instead of 10). Nothing else in the frozen config changes: arms, coins, prompts, horizon, NB model and gate stay as at the freeze.
 - Why: more days for the comparison, and the final report is ready on the evening of 20 Nov, when the last 24 h horizon has closed. The decision came after the 12 Nov interim report, and the interim analysis on day 7 (15 Nov) stays interim; the analysis plan is unchanged.
 - Number: +3 runs, +60 calls for each full arm (G1 is 60 calls a day on the ChatGPT subscription).
+
+## Agent rules as judgement (2 Dec)
+- `AGENTS.md` starts from "Think First": the notes are experience the agent weighs against the data; only tool-sourced numbers, red lines, web search and attachment rules are fixed. A held coin that is down gets an honest forecast, and a small loss now is a valid answer when numbers and news are both bad. Long-term buys are possible under a red gate (small), 1 to 5 % is an average target, meme coins may be researched with a risk reminder, and a call explains its mechanism in one sentence.
+- Why: a review found 12 contradictions, such as an example card that broke its own reward rule, a ban on running commands next to orders to run them, and buy-ifs the validator must reject when logged early.
+- Number: `AGENTS.md` from 3,014 to 2,881 words. Six test replies (Haiku, 3 questions, old against new rules, same data): the held-coin reply went from no forecast to one with a probability and reasons. That checks clarity, not whether the calls are better.
