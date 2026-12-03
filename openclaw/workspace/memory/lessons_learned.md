@@ -8,7 +8,7 @@
 - **Weekend Risk Management:** Avoid building large positions on Friday/Saturday due to "thin" weekend liquidity. Priority is to enter on Monday/Tuesday when institutional volume returns.
 
 ## Success Cases ✅
-- **NEAR Vertical Breakout Scalp (May 6, 2026):** Bought at $1.265, sold at $1.447 for a massive **+14.4%** profit.
+- **NEAR Vertical Breakout Scalp (May 6, 2026):** Bought at $1.265, sold at $1.447 for **+14.4%**. All three wins came on one strong day: no pattern to chase.
 - **TAO Trend Re-Entry Scalp (May 6, 2026):** Bought at $288.00, sold at $301.50 for a **+4.7%** profit.
 - **AAVE Tactical Scalp #4 (May 6, 2026):** Bought at $91.80, sold at $96.20 for a **+4.8%** profit.
 
