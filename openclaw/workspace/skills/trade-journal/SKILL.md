@@ -16,7 +16,7 @@ sentinel trade add --side buy --symbol XRP --qty 100 --price 1.20 --format teleg
 ```
 
 - `--side buy|sell`, `--symbol` (a ticker such as SOL), `--qty` (coins), `--price` (USDT per coin) are required. Add `--fee USDT` only if the user gives one, `--venue` and `--note` (a few words) only if they say so.
-- If the quantity or the price is missing, ask for it. Never guess it, and do not fill in the market price.
+- If the quantity or the price is missing, ask for it. Never guess it, and do not fill in the market price. A price far from the market looks like a typo: repeat the one you think is meant and wait for a yes.
 - Reply with the command's line as it is. Example output:
 
 ```text

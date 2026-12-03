@@ -7,4 +7,4 @@ Daily market brief. Run `/home/ubuntu/sentinel/venv/bin/sentinel market brief` (
 5. News in one line: a major event first (a hack, a ban, a rate decision, a stock sell-off or an AI scare in the world headlines), else BTC's most telling headline. Say what it means for the market if the cause is clear.
 6. One takeaway in a sentence: what the day looks like for a buyer, naming a level from `levels` at least 1 % away from the price (a level the price already sits at is no signal), or "no edge today" when nothing stands out. No trade call; entries come from a snapshot when asked.
 
-Write for a person: never mention candles, exchanges, calculations, commands or field names. If a source is missing, say in a few words what is not known today.
+Write for a person: never mention candles, exchanges, calculations, commands or field names. If a source is missing, say in a few words what is not known today. Check each level against the price before you call it above or below, claim nothing a headline does not say, and on weekends and Monday mornings call the stock moves Friday's.
