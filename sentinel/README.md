@@ -91,6 +91,7 @@ Set these environment variables to override a default. `sentinel config show` pr
 | `OPENCLAW_S3_BUCKET` | `openclaw-files` | Naive Bayes datasets and models |
 | `SENTINEL_LOG_LEVEL` | `WARNING` | `DEBUG`, `INFO`, `WARNING` or `ERROR` (logs go to stderr) |
 | `SENTINEL_CACHE_DIR` | `~/.cache/sentinel` | Candle cache (5 minutes) and small state files |
+| `SENTINEL_PAPER_DIR` | `~/sentinel/paper` | Paper portfolios, one JSON file per book |
 
 ## Try it
 
@@ -160,6 +161,18 @@ Your real trades, typed in after you made them. Amounts are exact decimals.
 | `trade add --side buy\|sell --symbol SOL --qty N --price P [--fee F] [--venue TEXT] [--note TEXT]` | Journals a trade and updates the position. `--side`, `--symbol`, `--qty`, `--price` are required |
 | `portfolio summary` | Cash, open positions, what is deployed and realised |
 | `portfolio baseline --usdt N [--replace]` | Sets the starting cash the balance is counted from |
+
+### Paper books
+
+Simulated money for one model each, in a JSON file per book (`SENTINEL_PAPER_DIR`), apart from the real journal. Code sets every fill: the exchange price now and a 0.1 % fee.
+
+| Command | What it does |
+| --- | --- |
+| `paper start --book NAME [--usdt 2000]` | Opens a book; the BTC price now is the hold-BTC baseline. A new run gets a new name |
+| `paper buy SYMBOL --book NAME --usdt N --note TEXT` | Buys a top 50 coin with N of the book's cash, fee included |
+| `paper sell SYMBOL --book NAME [--pct 100] --note TEXT` | Sells part or all of a position |
+| `paper status --book NAME` | Value, cash and positions against holding BTC; saves a value point |
+| `paper report --book NAME [--days 7]` | Change, both baselines, worst drop (from the value points), trades with their reasons |
 
 ### Predictions
 

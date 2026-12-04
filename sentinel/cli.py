@@ -24,7 +24,9 @@ from sentinel.alerts.watch import WatchError
 from sentinel.config import get_settings
 from sentinel.data import SourceError
 from sentinel.nb import check, history, train
+from sentinel.portfolio import paper as paper_book
 from sentinel.portfolio import service
+from sentinel.portfolio.paper import PaperError
 from sentinel.portfolio.service import JournalError
 from sentinel.predict import journal, runner, scorer
 from sentinel.predict.journal import PredictError
@@ -70,6 +72,7 @@ def _source_errors(command: Callable[..., Any]) -> Callable[..., Any]:
             SourceError,
             aws.SecretError,
             JournalError,
+            PaperError,
             VersionConflict,
             WatchError,
             PredictError,
@@ -433,6 +436,76 @@ def portfolio() -> None:
 def portfolio_summary(fmt: str) -> None:
     """Cash and open positions first, then what is deployed and realised."""
     _emit(views.portfolio_summary(), fmt)
+
+
+@cli.group()
+def paper() -> None:
+    """Paper portfolios: simulated money for a model, one book each; never the real journal."""
+
+
+BOOK = click.option("--book", required=True, help="The paper book, e.g. deepseek.")
+NOTE = click.option("--note", required=True, help="Why, in one line.")
+
+
+@paper.command("start")
+@BOOK
+@click.option("--usdt", type=click.FloatRange(min=1), default=2000.0, help="Starting cash.")
+@FORMAT
+@_source_errors
+def paper_start(book: str, usdt: float, fmt: str) -> None:
+    """Open a new book with starting cash; the BTC price now is the hold-BTC baseline."""
+    _emit(views.paper_started(paper_book.start(book, usdt)), fmt)
+
+
+@paper.command("buy")
+@click.argument("symbol")
+@BOOK
+@click.option(
+    "--usdt", type=click.FloatRange(min=1), required=True, help="Cash to spend, fee included."
+)
+@NOTE
+@FORMAT
+@_source_errors
+def paper_buy(symbol: str, book: str, usdt: float, note: str, fmt: str) -> None:
+    """Buy a top 50 coin at the exchange price, 0.1 % fee."""
+    _emit(views.paper_traded(paper_book.buy(book, symbol, usdt, note)), fmt)
+
+
+@paper.command("sell")
+@click.argument("symbol")
+@BOOK
+@click.option(
+    "--pct",
+    type=click.FloatRange(0, 100, min_open=True),
+    default=100.0,
+    help="Share of the position.",
+)
+@NOTE
+@FORMAT
+@_source_errors
+def paper_sell(symbol: str, book: str, pct: float, note: str, fmt: str) -> None:
+    """Sell part or all of a position at the exchange price, 0.1 % fee."""
+    _emit(views.paper_traded(paper_book.sell(book, symbol, pct, note)), fmt)
+
+
+@paper.command("status")
+@BOOK
+@FORMAT
+@_source_errors
+def paper_status(book: str, fmt: str) -> None:
+    """Cash, positions and value now against holding BTC; saves the value for the report."""
+    _emit(views.paper_status(paper_book.status(book)), fmt)
+
+
+@paper.command("report")
+@BOOK
+@click.option("--days", type=click.IntRange(1, 365), default=7)
+@FORMAT
+@_source_errors
+def paper_report(book: str, days: int, fmt: str) -> None:
+    """Value, change, both baselines, worst drop, trades and their reasons; the JSON
+    lists every trade of the window."""
+    _emit(views.paper_report(paper_book.report(book, days)), fmt)
 
 
 @portfolio.command("baseline")
