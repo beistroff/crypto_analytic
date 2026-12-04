@@ -96,6 +96,15 @@ Done by hand over SSM once bootstrap has finished (`~/sentinel/.ready` exists). 
     openclaw automations run <id>
     ```
 
+18. Paper books: one book of simulated money per model (`sentinel paper`, JSON files in `~/sentinel/paper/`, copied by the daily backup), traded by an agent automation once a day in an isolated session, with a weekly report on Monday. Each model's jobs run 15 minutes apart, never at once. 10:30 UTC is outside DeepSeek's peak hours (01:00 to 04:00 and 06:00 to 10:00 UTC on weekdays). The decision runs send nothing; the weekly report goes to Telegram. Per book (here `deepseek`; `--model` takes the model's name as `openclaw models list` shows it):
+    ```bash
+    cp ~/sentinel/src/openclaw/workspace/memory/test-lessons-learned.md ~/.openclaw/workspace/memory/   # once, for the first book
+    ~/sentinel/venv/bin/sentinel paper start --book deepseek
+    openclaw automations add --name "Paper deepseek" --cron "30 10 * * *" --tz UTC --session isolated --model <model> --message "$(sed 's/{book}/deepseek/g' ~/sentinel/src/openclaw/automations/paper-decision.md)" --timeout-seconds 900 --no-deliver
+    openclaw automations add --name "Paper weekly deepseek" --cron "30 15 * * 1" --tz Europe/Kyiv --session isolated --model <model> --message "$(sed 's/{book}/deepseek/g' ~/sentinel/src/openclaw/automations/paper-weekly.md)" --timeout-seconds 600 --announce --channel telegram --to "$(aws ssm get-parameter --region us-east-1 --name /sentinel/telegram_user_id --with-decryption --query Parameter.Value --output text)"
+    ```
+    The second book (`luna`) runs at `45 10 * * *` and `40 15 * * 1`. A book's model and prompts stay fixed for its run of at least 8 weeks; a change starts a new book (`deepseek-2`). For the details, ask the agent for `sentinel paper report --book deepseek --days 30`.
+
 Things learned on the way:
 - Gemini free tier: the 3.x Flash models allow 5 requests a minute and 20 a day, the Lite models 15 and 500, Pro models none. OpenClaw retries a rate-limited call up to 10 times and Google counts each try, so the free Flash models cannot carry an agent on their own. Google Search grounding has no free quota for Gemini 3 and newer.
 - `TOOLS.md` is not loaded into the session, so the tool list lives in the Tools section of `AGENTS.md`.
