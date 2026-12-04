@@ -44,9 +44,14 @@ def load(book: str) -> dict[str, Any]:
     path = _path(book)
     if not path.exists():
         raise PaperError(f"no paper book {book!r}; run: sentinel paper start --book {book}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise PaperError(f"paper book {book!r} is not valid JSON: {exc}") from exc
 
 
+# shortcut: no lock, so two writers of one book at the same moment keep only the later
+# write; each book has one scheduled writer. Add a lock file if books get more writers.
 def _save(state: dict[str, Any]) -> None:
     path = _path(state["book"])
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -160,7 +165,7 @@ def _worst_drop(values: list[float]) -> float:
     for value in values:
         high = max(high, value)
         worst = min(worst, (value / high - 1) * 100)
-    return worst
+    return worst if worst <= -0.05 else 0.0  # fees alone would print as -0.0 %
 
 
 def report(book: str, days: int) -> dict[str, Any]:

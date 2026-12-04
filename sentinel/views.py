@@ -712,7 +712,7 @@ def paper_traded(trade: dict[str, Any]) -> View:
     data["qty"], data["price"] = sig(trade["qty"]), sig(trade["price"])
     text = f"Paper {trade['side']} {data['qty']} {trade['symbol']} at {_usd(trade['price'])}"
     if trade["side"] == "SELL":
-        text += f": {_signed_usd(trade['pnl'])} ({_pct(trade['pnl_pct'])})"
+        text += f": {_signed_cents(trade['pnl'])} ({_pct(trade['pnl_pct'])})"
     return View(data, text + f", fee ${trade['fee']:.2f}.")
 
 
@@ -755,7 +755,7 @@ def _paper_trade_line(label: str, trade: dict[str, Any] | None) -> str:
     if trade is None:
         return f"{label}: none closed"
     reason = f": {_short(trade['note'], 60)}" if trade.get("note") else ""
-    pnl = f"{_signed_usd(trade['pnl'])} ({_pct(trade['pnl_pct'])})"
+    pnl = f"{_signed_cents(trade['pnl'])} ({_pct(trade['pnl_pct'])})"
     return f"{label}: {trade['symbol']} {pnl}{reason}"
 
 
@@ -765,14 +765,14 @@ def paper_report(report: dict[str, Any]) -> View:
     r = report
     data = _paper_numbers(r) | {"trades": [paper_traded(t).data for t in r["trades"]]}
     lines = [
-        f"Paper {r['book']}, last {r['days']} days (since {r['since'][:10]})",
+        f"Paper {r['book']}, last {r['days']} days; book started {r['since'][:10]}",
         f"Value {_usd(r['value'])}: {_pct(r['change_pct'])} in {r['days']} days, "
         f"{_pct(r['total_pct'])} since start",
         f"Baselines since start: cash {_usd(r['start_usdt'])} (+0.0%), "
         f"BTC hold {_usd(r['btc_hold'])} ({_pct(r['btc_hold_pct'])})",
         f"Worst drop: {r['worst_drop_pct']:.1f}%, BTC hold {r['btc_worst_drop_pct']:.1f}% "
-        f"({r['points']} value points)",
-        f"Trades: {r['buys']} buys, {r['sells']} sells, closed {_signed_usd(r['closed_pnl'])}, "
+        f"(value points: {r['points']})",
+        f"Trades: buys {r['buys']}, sells {r['sells']}, closed {_signed_cents(r['closed_pnl'])}, "
         f"fees ${r['fees']:.2f}",
         _paper_trade_line("Best", r["best"]),
         f"Open: {_paper_open(r['positions']) or 'none'}; cash {_usd(r['cash'])}",
@@ -930,8 +930,14 @@ def _signed_usd(value: float) -> str:
     return ("-" if value < 0 else "+") + _usd(abs(value))
 
 
+def _signed_cents(value: float) -> str:
+    """Paper money: always cents, unlike ``_signed_usd``, whose small values are prices."""
+    value = round(value, 2) or 0.0
+    return ("-" if value < 0 else "+") + f"${abs(value):,.2f}"
+
+
 def _pct(value: float) -> str:
-    return f"{value:+.1f}%"
+    return f"{round(value, 1) or 0.0:+.1f}%"  # or 0.0: a tiny loss shows +0.0%, not -0.0%
 
 
 def _pct_or(value: float | None) -> str:
