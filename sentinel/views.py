@@ -696,6 +696,92 @@ def baseline_set(result: dict[str, Any]) -> View:
     return View(data, text)
 
 
+def paper_started(state: dict[str, Any]) -> View:
+    start = state["start"]
+    text = (
+        f"Paper book {state['book']} started with {_usd(start['usdt'])}, "
+        f"BTC at {_usd(start['btc_price'])}."
+    )
+    return View({"book": state["book"], **start}, text)
+
+
+def paper_traded(trade: dict[str, Any]) -> View:
+    data = {
+        k: round(v, 2) if k in ("usdt", "fee", "pnl", "pnl_pct") else v for k, v in trade.items()
+    }
+    data["qty"], data["price"] = sig(trade["qty"]), sig(trade["price"])
+    text = f"Paper {trade['side']} {data['qty']} {trade['symbol']} at {_usd(trade['price'])}"
+    if trade["side"] == "SELL":
+        text += f": {_signed_cents(trade['pnl'])} ({_pct(trade['pnl_pct'])})"
+    return View(data, text + f", fee ${trade['fee']:.2f}.")
+
+
+def _paper_position(p: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "symbol": p["symbol"],
+        "qty": sig(p["qty"]),
+        "cost": round(p["cost"], 2),
+        "price": sig(p["price"]),
+        "value": round(p["value"], 2),
+        "pnl_pct": round(p["pnl_pct"], 2),
+    }
+
+
+def _paper_numbers(state: dict[str, Any]) -> dict[str, Any]:
+    """The plain fields (money rounded to cents), plus the open positions."""
+    data = {
+        k: round(v, 2) if isinstance(v, float) else v
+        for k, v in state.items()
+        if not isinstance(v, (list, dict)) and v is not None
+    }
+    return data | {"positions": [_paper_position(p) for p in state["positions"]]}
+
+
+def _paper_open(positions: list[dict[str, Any]]) -> str:
+    return ", ".join(f"{p['symbol']} {_usd(p['value'])} ({_pct(p['pnl_pct'])})" for p in positions)
+
+
+def paper_status(state: dict[str, Any]) -> View:
+    total = _pct((state["value"] / state["start_usdt"] - 1) * 100)
+    lines = [
+        f"Paper {state['book']}: {_usd(state['value'])} ({total} since {state['since'][:10]}), "
+        f"BTC hold {_usd(state['btc_hold'])}",
+        f"Open: {_paper_open(state['positions']) or 'none'}; cash {_usd(state['cash'])}",
+    ]
+    return View(_paper_numbers(state), "\n".join(lines))
+
+
+def _paper_trade_line(label: str, trade: dict[str, Any] | None) -> str:
+    if trade is None:
+        return f"{label}: none closed"
+    reason = f": {_short(trade['note'], 60)}" if trade.get("note") else ""
+    pnl = f"{_signed_cents(trade['pnl'])} ({_pct(trade['pnl_pct'])})"
+    return f"{label}: {trade['symbol']} {pnl}{reason}"
+
+
+def paper_report(report: dict[str, Any]) -> View:
+    """The weekly report's numbers in 8 lines, not the usual 5: the weekly automation
+    sends them unchanged under the agent's highlights. The JSON lists every trade."""
+    r = report
+    data = _paper_numbers(r) | {"trades": [paper_traded(t).data for t in r["trades"]]}
+    lines = [
+        f"Paper {r['book']}, last {r['days']} days; book started {r['since'][:10]}",
+        f"Value {_usd(r['value'])}: {_pct(r['change_pct'])} in {r['days']} days, "
+        f"{_pct(r['total_pct'])} since start",
+        f"Baselines since start: cash {_usd(r['start_usdt'])} (+0.0%), "
+        f"BTC hold {_usd(r['btc_hold'])} ({_pct(r['btc_hold_pct'])})",
+        f"Worst drop: {r['worst_drop_pct']:.1f}%, BTC hold {r['btc_worst_drop_pct']:.1f}% "
+        f"(value points: {r['points']})",
+        f"Trades: buys {r['buys']}, sells {r['sells']}, closed {_signed_cents(r['closed_pnl'])}, "
+        f"fees ${r['fees']:.2f}",
+        _paper_trade_line("Best", r["best"]),
+        f"Open: {_paper_open(r['positions']) or 'none'}; cash {_usd(r['cash'])}",
+    ]
+    if r["sells"] > 1:  # with one closed trade, best and worst are the same
+        lines.insert(-1, _paper_trade_line("Worst", r["worst"]))
+    return View(data, "\n".join(lines))
+
+
 def portfolio_summary() -> View:
     """Cash and open positions first, so "nothing is deployed" is never in doubt. Each
     position gets its live exchange price and open result; a price that cannot be read is
@@ -844,8 +930,14 @@ def _signed_usd(value: float) -> str:
     return ("-" if value < 0 else "+") + _usd(abs(value))
 
 
+def _signed_cents(value: float) -> str:
+    """Paper money: always cents, unlike ``_signed_usd``, whose small values are prices."""
+    value = round(value, 2) or 0.0
+    return ("-" if value < 0 else "+") + f"${abs(value):,.2f}"
+
+
 def _pct(value: float) -> str:
-    return f"{value:+.1f}%"
+    return f"{round(value, 1) or 0.0:+.1f}%"  # or 0.0: a tiny loss shows +0.0%, not -0.0%
 
 
 def _pct_or(value: float | None) -> str:
