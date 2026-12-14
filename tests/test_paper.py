@@ -35,7 +35,8 @@ def test_book_trades_at_market_price_with_fees_and_reports(market):
     code, sold = _run("sell", "SOL", "--pct", "50", "--note", "target")
     # 4.995 SOL for 599.40, less the 0.60 fee, against 500 of cost.
     assert (sold["usdt"], sold["pnl"], sold["pnl_pct"]) == (598.8, 98.8, 19.76)
-    assert _run("status")[1]["value"] == 2198.2
+    status = _run("status")[1]
+    assert (status["value"], status["positions"][0]["note"]) == (2198.2, "breakout")
 
     market["SOL"] = 60.0
     report = _run("report")[1]

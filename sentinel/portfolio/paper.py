@@ -134,15 +134,25 @@ def _btc_hold(state: dict[str, Any], btc_price: float) -> float:
 
 
 def status(book: str) -> dict[str, Any]:
-    """Value at exchange prices now, saved as a value point for the worst drop."""
+    """Value at exchange prices now, saved as a value point for the worst drop. Each
+    position carries its latest buy's note: the plan (stop, next step, exit) the next run
+    must see."""
     state = load(book)
+    notes = {t["symbol"]: t["note"] for t in state["trades"] if t["side"] == "BUY"}
     positions = []
     for symbol, held in state["positions"].items():
         now = price(symbol)
         value = held["qty"] * now
         pnl_pct = (value / held["cost"] - 1) * 100
         positions.append(
-            {"symbol": symbol, **held, "price": now, "value": value, "pnl_pct": pnl_pct}
+            {
+                "symbol": symbol,
+                **held,
+                "price": now,
+                "value": value,
+                "pnl_pct": pnl_pct,
+                "note": notes.get(symbol, ""),
+            }
         )
     btc = price("BTC")
     value = state["cash"] + sum(p["value"] for p in positions)
