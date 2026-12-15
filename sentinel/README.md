@@ -171,7 +171,7 @@ Simulated money for one model each, in a JSON file per book (`SENTINEL_PAPER_DIR
 | `paper start --book NAME [--usdt 2000]` | Opens a book; the BTC price now is the hold-BTC baseline. A new run gets a new name |
 | `paper buy SYMBOL --book NAME --usdt N --note TEXT` | Buys a top 50 coin with N of the book's cash, fee included |
 | `paper sell SYMBOL --book NAME [--pct 100] --note TEXT` | Sells part or all of a position |
-| `paper status --book NAME` | Value, cash and positions against holding BTC; saves a value point |
+| `paper status --book NAME` | Value, cash and positions against holding BTC, each position with its latest buy's note; saves a value point |
 | `paper report --book NAME [--days 7]` | Change, both baselines, worst drop (from the value points), trades with their reasons |
 
 ### Predictions

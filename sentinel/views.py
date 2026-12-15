@@ -724,6 +724,7 @@ def _paper_position(p: dict[str, Any]) -> dict[str, Any]:
         "price": sig(p["price"]),
         "value": round(p["value"], 2),
         "pnl_pct": round(p["pnl_pct"], 2),
+        "note": p["note"],
     }
 
 
