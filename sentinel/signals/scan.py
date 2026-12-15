@@ -39,10 +39,11 @@ import requests
 
 from sentinel.data import SourceError, cmc, exchange, flow, news_rss
 from sentinel.data.exchange import NotListed
-from sentinel.eval.rules import STABLECOINS
 from sentinel.signals import indicators, schema, snapshot
 from sentinel.signals.snapshot import DAILY_LIMIT, HOURLY_LIMIT, iso, rounded, sig
 
+# CMC does not tag all of them as stablecoins.
+STABLECOINS = frozenset({"USDT", "USDC", "DAI", "FDUSD", "USDe", "USD1", "RLUSD", "USDD"})
 # Copies of BTC and ETH that only repeat their signals.
 WRAPPED = frozenset({"WBTC", "CBBTC", "BTCB", "WETH", "STETH", "WSTETH", "WEETH", "RETH"})
 WORKERS = 8

@@ -139,24 +139,6 @@ def market_overview(symbols: str, fmt: str) -> None:
     _emit(views.overview([s for s in symbols.split(",") if s.strip()]), fmt)
 
 
-@market.command("top")
-@click.option("--limit", type=click.IntRange(1, 100), default=15)
-@FORMAT
-@_source_errors
-def market_top(limit: int, fmt: str) -> None:
-    """Top coins by market cap with the legacy rule signal."""
-    _emit(views.top(limit), fmt)
-
-
-@market.command("scalp")
-@click.option("--limit", type=click.IntRange(1, 200), default=50)
-@FORMAT
-@_source_errors
-def market_scalp(limit: int, fmt: str) -> None:
-    """Scalp candidates: actively traded, not pumped yet."""
-    _emit(views.scalp(limit), fmt)
-
-
 @market.command("scan")
 @click.option("--limit", type=click.IntRange(1, 100), default=50)
 @click.option("--symbol", "symbols", default="", help="Extra coins, e.g. DOT,ADA.")
@@ -188,15 +170,6 @@ def market_candles(symbol: str, timeframe: str, limit: int, fmt: str) -> None:
     """UTC candles for any span, 15m for a scalp to 1w for years (the default: 104 weeks).
     From OKX, or the exchange with the longer history."""
     _emit(views.candles(symbol, timeframe, limit), fmt)
-
-
-@market.command("whales")
-@click.argument("symbol")
-@FORMAT
-@_source_errors
-def market_whales(symbol: str, fmt: str) -> None:
-    """Rough whale check for one coin (a sharp 1 h pump)."""
-    _emit(views.whales(symbol), fmt)
 
 
 @cli.command("snapshot")

@@ -21,7 +21,6 @@ from sentinel import config
 from sentinel.alerts import news as alerts_news
 from sentinel.alerts import watch as alerts_watch
 from sentinel.data import SourceError, cmc, exchange, feargreed, news_rss, newsapi, stocks
-from sentinel.eval.rules import STABLECOINS, is_scalp_candidate, rules_signal
 from sentinel.nb.check import Check
 from sentinel.nb.history import Built
 from sentinel.nb.train import Trained
@@ -35,8 +34,6 @@ from sentinel.signals.indicators import pct
 from sentinel.signals.snapshot import rounded, sig
 from sentinel.store.sim import Prediction, Watch
 
-# Legacy whale_monitor.py: a 1 h pump above this many percent is worth an alert.
-WHALE_PUMP_1H_PCT = 1.5
 TELEGRAM_MAX_LINES = 5
 BRIEF_HEADLINES = 10
 BRIEF_WORLD = 5  # world headlines in the brief
@@ -65,38 +62,6 @@ def overview(symbols: list[str]) -> View:
     lines = [_market_line(market)]
     lines += [f"{c.symbol} {_usd(c.price)} ({_pct(c.change_24h)} 24h)" for c in coins.values()]
     return View(data, _lines(lines))
-
-
-def top(limit: int) -> View:
-    """Top coins by market cap with the legacy rule signal (the RULES baseline)."""
-    fear_greed = _fear_greed_value()
-    coins = cmc.listings(limit)
-    rows = [{**_coin(c), "signal": rules_signal(fear_greed, c.change_24h, c.vol_mc)} for c in coins]
-    flagged = [r for r in rows if r["signal"] != "HOLD"]
-    lines = [f"Top {len(rows)} by market cap, Fear & Greed {fear_greed}"]
-    lines += [f"{r['symbol']}: {r['signal']} ({_pct(r['chg_24h'])} 24h)" for r in flagged]
-    if not flagged:
-        lines.append("All HOLD")
-    return View({"fear_greed": fear_greed, "coins": rows}, _lines(lines))
-
-
-def scalp(limit: int) -> View:
-    """Up to 5 actively traded coins that have not pumped yet (legacy scalp rule)."""
-    coins = [c for c in cmc.listings(limit) if is_scalp_candidate(c.symbol, c.change_24h, c.vol_mc)]
-    best = sorted(coins, key=lambda c: c.vol_mc, reverse=True)[:5]
-    lines = [f"Scalp watch, top {limit}: {len(best)} candidates"]
-    lines += [f"{c.symbol} {_usd(c.price)}, vol/mcap {c.vol_mc:.2f}" for c in best]
-    return View({"candidates": [_coin(c) for c in best]}, _lines(lines))
-
-
-def whales(symbol: str) -> View:
-    """Rough whale proxy until task 2.5: a sharp 1 h pump."""
-    coin = _quote(symbol)
-    change = coin.change_1h or 0.0
-    alert = change > WHALE_PUMP_1H_PCT
-    data = {**_coin(coin), "alert": alert}
-    state = "possible whale buying" if alert else "quiet"
-    return View(data, f"{coin.symbol} {_usd(coin.price)}: {state}, {_pct(change)} in 1 h")
 
 
 def news(symbol: str, limit: int) -> View:
@@ -181,9 +146,8 @@ def brief(limit: int) -> View:
     except (SourceError, requests.RequestException):
         listed = []
         data["btc"]["missing"].append("cmc")
-    coins = [
-        c for c in listed if not (c.is_stablecoin or c.symbol in STABLECOINS | signals_scan.WRAPPED)
-    ]
+    skip = signals_scan.STABLECOINS | signals_scan.WRAPPED
+    coins = [c for c in listed if not (c.is_stablecoin or c.symbol in skip)]
     coins.sort(key=lambda c: c.change_24h, reverse=True)
     # v_mc: 24 h volume over market cap; high with a flat price is where money is moving.
     data["columns"] = ["sym", "name", "chg_24h", "chg_7d", "v_mc"]
@@ -860,14 +824,6 @@ def _market_context() -> tuple[dict[str, Any], list[str]]:
     return market, missing
 
 
-def _fear_greed_value() -> int | None:
-    try:
-        return feargreed.latest().value
-    except (SourceError, requests.RequestException) as exc:
-        _skip("feargreed", exc, [])
-        return None
-
-
 def _skip(source: str, exc: Exception, missing: list[str]) -> None:
     log.warning("source unavailable", extra={"source": source, "error": type(exc).__name__})
     missing.append(source)
@@ -880,13 +836,6 @@ def _live_price(symbol: str) -> float | None:
     except (SourceError, requests.RequestException) as exc:
         log.warning("no live price", extra={"symbol": symbol, "error": type(exc).__name__})
         return None
-
-
-def _quote(symbol: str) -> cmc.Coin:
-    coin = cmc.quotes([symbol]).get(symbol.upper())
-    if coin is None:
-        raise SourceError(f"CMC has no quote for {symbol.upper()}")
-    return coin
 
 
 def _coin(coin: cmc.Coin) -> dict[str, Any]:

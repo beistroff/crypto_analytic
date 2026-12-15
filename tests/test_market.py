@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -7,18 +6,11 @@ from click.testing import CliRunner
 
 from sentinel.cli import cli
 from sentinel.data import cmc, feargreed, newsapi
-from sentinel.eval.rules import rules_signal
 
-# The `apis` fixture (conftest.py) serves these fixtures from local servers.
-FIXTURES = Path(__file__).parent / "fixtures"
-LISTINGS = "/v1/cryptocurrency/listings/latest"
+# The `apis` fixture (conftest.py) serves the recorded fixtures from local servers.
 QUOTES = "/v1/cryptocurrency/quotes/latest"
 GLOBAL = "/v1/global-metrics/quotes/latest"
 CMC_INVALID_KEY = (401, {}, {"status": {"error_code": 1001, "error_message": "API key invalid"}})
-
-
-def _fixture(name):
-    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def _run(*args):
@@ -92,23 +84,6 @@ def test_world_news_once_per_title_without_removed_articles(apis):
     assert (query["q"], query["searchIn"]) == ([newsapi.WORLD_QUERY], ["title"])
 
 
-# --- legacy rules (RULES baseline) -----------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("fear_greed", "change_24h", "vol_mc", "signal"),
-    [
-        (25, -6.0, 0.01, "DCA BUY"),
-        (25, -4.0, 0.01, "HOLD"),
-        (80, 3.0, 0.01, "REDUCE/TP"),
-        (50, 0.0, 0.2, "VOLATILITY ALERT"),
-        (None, -9.0, 0.5, "HOLD"),
-    ],
-)
-def test_rules_signal(fear_greed, change_24h, vol_mc, signal):
-    assert rules_signal(fear_greed, change_24h, vol_mc) == signal
-
-
 # --- commands --------------------------------------------------------------------------
 
 
@@ -144,28 +119,6 @@ def test_overview_survives_a_missing_source(apis):
     assert data["unknown_symbols"] == ["NOPE"]
 
 
-def test_top_uses_the_legacy_rules(apis):
-    data = _json(_run("market", "top", "--limit", "5"))
-    signals = {c["symbol"]: c["signal"] for c in data["coins"]}
-    assert signals == {
-        "BTC": "HOLD",
-        "ETH": "HOLD",
-        "USDT": "VOLATILITY ALERT",
-        "SOL": "HOLD",
-        "XRP": "HOLD",
-    }
-    fear = _fixture("feargreed.json")
-    fear["data"][0]["value"] = "25"
-    apis.fng.routes["/fng/"] = (200, {}, fear)
-    text = _run("market", "top", "--limit", "5", "--format", "telegram").stdout
-    assert "ETH: DCA BUY (-6.3% 24h)" in text
-
-
-def test_scalp_skips_stablecoins_and_pumped_coins(apis):
-    data = _json(_run("market", "scalp", "--limit", "5"))
-    assert [c["symbol"] for c in data["candidates"]] == ["SOL", "XRP"]  # not USDT, not ETH
-
-
 def test_weekly_candles_cover_two_years(trending):
     text = _run("market", "candles", "SOL", "--format", "telegram").stdout
     assert text.splitlines() == [
@@ -175,11 +128,6 @@ def test_weekly_candles_cover_two_years(trending):
     ]
     data = _json(_run("market", "candles", "SOL"))
     assert (len(data["candles"]), data["last_open"], data["high"]["price"]) == (104, True, 101.0)
-
-
-@pytest.mark.parametrize(("symbol", "alert"), [("SOL", True), ("BTC", False)])
-def test_whales(apis, symbol, alert):
-    assert _json(_run("market", "whales", symbol))["alert"] is alert
 
 
 def test_news_telegram(apis):
@@ -196,11 +144,11 @@ def test_news_says_when_nothing_is_relevant(apis):
 
 
 def test_source_error_is_one_json_line_and_exit_1(apis):
-    apis.cmc.routes[LISTINGS] = CMC_INVALID_KEY
-    result = _run("market", "top")
+    apis.cmc.routes[QUOTES] = CMC_INVALID_KEY
+    result = _run("market", "overview", "--symbol", "BTC")
     assert result.exit_code == 1
     error = json.loads(result.stdout)["error"]
-    assert error == f"CMC {LISTINGS}: HTTP 401, error 1001"
+    assert error == f"CMC {QUOTES}: HTTP 401, error 1001"
 
 
 # One command per keyed source; JSON and telegram share the same error and log paths.
