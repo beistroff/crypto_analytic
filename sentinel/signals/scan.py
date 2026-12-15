@@ -35,7 +35,7 @@ from dataclasses import astuple, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sentinel.data import SourceError, cmc, exchange, flow, news_rss
+from sentinel.data import MALFORMED, SourceError, cmc, exchange, flow, news_rss
 from sentinel.data.exchange import NotListed
 from sentinel.signals import indicators, schema, snapshot
 from sentinel.signals.snapshot import DAILY_LIMIT, HOURLY_LIMIT, iso, rounded, sig
@@ -160,7 +160,7 @@ def _funding(symbol: str) -> tuple[float | None, bool]:
         return flow.funding(symbol)[0], True
     except NotListed:
         return None, True
-    except SourceError as exc:
+    except (SourceError, *MALFORMED) as exc:
         log.warning("funding unavailable", extra={"symbol": symbol, "error": type(exc).__name__})
         return None, False
 

@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 from sentinel import aws, net
 from sentinel.config import get_settings
-from sentinel.data import MALFORMED, SourceError, cmc
+from sentinel.data import SourceError, cmc
 
 URL = "https://newsapi.org/v2/everything"
 # An article must also mention one of these, so "Solana" the surname or "SOL" in Spanish
@@ -82,10 +82,7 @@ def _search(query: str, search_in: str, days: int, page_size: int) -> list[Headl
     if response.status_code != 200 or not isinstance(body, dict) or body.get("status") != "ok":
         code = body.get("code") if isinstance(body, dict) else None
         raise SourceError(f"NewsAPI: HTTP {response.status_code}, error {code}")
-    try:
-        items = [_headline(article) for article in body.get("articles", [])]
-    except MALFORMED as exc:
-        raise SourceError("NewsAPI: unexpected reply") from exc
+    items = [_headline(article) for article in body.get("articles", [])]
     return [h for h in items if h.title and h.title != REMOVED]
 
 

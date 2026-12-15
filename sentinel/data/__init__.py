@@ -13,5 +13,4 @@ class SourceError(RuntimeError):
 
 
 # What parsing a reply that is not the expected JSON raises (e.g. a maintenance page).
-# Clients turn these into SourceError, so callers catch that one type.
-MALFORMED = (ValueError, KeyError, IndexError, TypeError, AttributeError)
+MALFORMED = (ValueError, KeyError, IndexError, TypeError)

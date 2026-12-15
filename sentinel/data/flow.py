@@ -63,11 +63,8 @@ def swap(symbol: str) -> str:
 def funding(symbol: str) -> tuple[float, float]:
     """Predicted funding rate in percent for the current period, and the period in hours."""
     data = _get(FUNDING, {"instId": swap(symbol)})[0]
-    try:
-        interval_ms = int(data["nextFundingTime"]) - int(data["fundingTime"])
-        return float(data["fundingRate"]) * 100, interval_ms / 3_600_000
-    except MALFORMED as exc:
-        raise SourceError("OKX funding: unexpected reply") from exc
+    interval_ms = int(data["nextFundingTime"]) - int(data["fundingTime"])
+    return float(data["fundingRate"]) * 100, interval_ms / 3_600_000
 
 
 def flow(symbol: str) -> Flow:
@@ -85,25 +82,22 @@ def flow(symbol: str) -> Flow:
     (funding_pct, interval_h), entries = funding_job.result(), oi_job.result()
     long_short = ls_job.result()[0]
 
-    try:
-        newest, oldest = entries[0], entries[-1]
-        newest_ts = datetime.fromtimestamp(int(newest[0]) / 1000, UTC)
-        oldest_ts = datetime.fromtimestamp(int(oldest[0]) / 1000, UTC)
-        oi_chg = None
-        if newest_ts - oldest_ts == span and float(oldest[2]) > 0:
-            oi_chg = (float(newest[2]) / float(oldest[2]) - 1) * 100
-        return Flow(
-            funding_pct=funding_pct,
-            funding_interval_h=interval_h,
-            oi_usd=float(newest[3]),
-            oi_chg_7d=oi_chg,
-            long_short=float(long_short[1]),
-            ts=newest_ts,
-            taker_buy_pct=taker_job.result(),
-            top_long_short=top_job.result(),
-        )
-    except MALFORMED as exc:
-        raise SourceError("OKX flow: unexpected reply") from exc
+    newest, oldest = entries[0], entries[-1]
+    newest_ts = datetime.fromtimestamp(int(newest[0]) / 1000, UTC)
+    oldest_ts = datetime.fromtimestamp(int(oldest[0]) / 1000, UTC)
+    oi_chg = None
+    if newest_ts - oldest_ts == span and float(oldest[2]) > 0:
+        oi_chg = (float(newest[2]) / float(oldest[2]) - 1) * 100
+    return Flow(
+        funding_pct=funding_pct,
+        funding_interval_h=interval_h,
+        oi_usd=float(newest[3]),
+        oi_chg_7d=oi_chg,
+        long_short=float(long_short[1]),
+        ts=newest_ts,
+        taker_buy_pct=taker_job.result(),
+        top_long_short=top_job.result(),
+    )
 
 
 def taker_buy_pct(symbol: str) -> float | None:
