@@ -61,17 +61,22 @@ COIN_NAMES: dict[str, tuple[str, ...]] = {
 }
 
 # Free crypto news feeds (no key, minutes old, unlike NewsAPI's free plan), by the name
-# shown as a headline's source. All four answered with valid RSS 2.0 on 2026-10-17.
+# shown as a headline's source. Valid RSS 2.0 on 2026-10-17 (CryptoSlate on 2026-12-15).
 NEWS_FEEDS: dict[str, str] = {
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
     "Cointelegraph": "https://cointelegraph.com/rss",
     "The Block": "https://www.theblock.co/rss.xml",
     "Decrypt": "https://decrypt.co/feed",
+    "CryptoSlate": "https://cryptoslate.com/feed/",
 }
 
 # World and markets news for the daily brief only (the experiment's snapshot stays on the
-# crypto feeds): stock sell-offs and AI or rate scares reach crypto. Valid RSS on 7 Nov.
-MACRO_FEEDS: dict[str, str] = {"CNBC": "https://www.cnbc.com/id/10000664/device/rss/rss.html"}
+# crypto feeds): stock sell-offs and AI or rate scares reach crypto. Valid RSS on 7 Nov;
+# the Fed's own rate decisions and statements on 2026-12-15.
+MACRO_FEEDS: dict[str, str] = {
+    "CNBC": "https://www.cnbc.com/id/10000664/device/rss/rss.html",
+    "Federal Reserve": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+}
 
 
 # FOMC rate decisions (the second day of each meeting), from the Federal Reserve's
