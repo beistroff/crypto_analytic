@@ -20,5 +20,8 @@ def latest() -> Mood:
     response = net.session("feargreed").get(URL, params={"limit": 1})
     if response.status_code != 200:
         raise SourceError(f"Fear & Greed: HTTP {response.status_code}")
-    entry = response.json()["data"][0]
-    return Mood(value=int(entry["value"]), label=entry["value_classification"])
+    try:
+        entry = response.json()["data"][0]
+        return Mood(value=int(entry["value"]), label=entry["value_classification"])
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise SourceError("Fear & Greed: unexpected reply") from exc

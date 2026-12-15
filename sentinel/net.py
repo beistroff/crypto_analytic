@@ -9,7 +9,9 @@ Every call to an outside service goes through ``session(source)``, which adds:
 - a minimum interval between requests to the same source (free-plan rate limits);
 - a User-Agent naming the project.
 
-After the last retry the final response is returned; call ``raise_for_status()``.
+After the last retry the final response is returned; check its status. A request that
+gets no response (no connection, a timeout, retries used up) raises ``SourceError``, so
+callers catch one error type.
 Send API keys in a header from ``KEY_HEADERS``, never in the URL: urllib3 logs and
 error messages include the full URL. Those headers are dropped on a redirect to another
 host, as requests does for ``Authorization``.
@@ -30,6 +32,7 @@ from urllib3.util.retry import Retry
 
 from sentinel import __version__
 from sentinel.config import HttpSettings, MinIntervals, get_settings
+from sentinel.data import SourceError
 
 USER_AGENT = f"crypto-sentinel/{__version__}"
 RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
@@ -87,7 +90,7 @@ class Session(requests.Session):
             response = super().request(method, url, **kwargs)
         except requests.RequestException as exc:
             log.warning("http request failed", extra={**fields, "error": type(exc).__name__})
-            raise
+            raise SourceError(f"{self.source}: {type(exc).__name__}") from exc
         fields.update(status=response.status_code, ms=round((monotonic() - started) * 1000))
         log.debug("http request", extra=fields)
         return response

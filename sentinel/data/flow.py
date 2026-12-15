@@ -29,8 +29,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import requests
-
 from sentinel import net
 from sentinel.data import SourceError
 from sentinel.data.exchange import OKX_NOT_LISTED, NotListed
@@ -108,7 +106,7 @@ def taker_buy_pct(symbol: str) -> float | None:
         rows = _get(TAKER_VOLUME, {"ccy": symbol.upper(), "instType": "SPOT", "period": "1H"})
         hours = rows[:TAKER_HOURS]  # newest first
         sold, bought = sum(float(r[1]) for r in hours), sum(float(r[2]) for r in hours)
-    except (SourceError, requests.RequestException, ValueError, IndexError, TypeError):
+    except (SourceError, ValueError, IndexError, TypeError):
         return None
     return bought / (sold + bought) * 100 if sold + bought > 0 else None
 
@@ -117,7 +115,7 @@ def top_long_short(instrument: str) -> float | None:
     """The newest long over short position ratio of OKX's top traders; None when unknown."""
     try:
         return float(_get(TOP_TRADERS, {"instId": instrument, "period": "1H", "limit": 1})[0][1])
-    except (SourceError, requests.RequestException, ValueError, IndexError, TypeError):
+    except (SourceError, ValueError, IndexError, TypeError):
         return None
 
 

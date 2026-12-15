@@ -14,7 +14,6 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import click
-import requests
 from botocore.exceptions import BotoCoreError, ClientError
 
 from sentinel import __version__, aws, health, log, views
@@ -78,7 +77,7 @@ def _source_errors(command: Callable[..., Any]) -> Callable[..., Any]:
             PredictError,
         ) as exc:
             error = str(exc)
-        except (requests.RequestException, BotoCoreError, ClientError) as exc:
+        except (BotoCoreError, ClientError) as exc:
             error = aws.error_code(exc)
         click.echo(json.dumps({"error": error}, separators=(",", ":")))
         raise SystemExit(1)

@@ -14,7 +14,6 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
 import feedparser
-import requests
 
 from sentinel import net
 from sentinel.config import get_settings
@@ -68,7 +67,7 @@ def recent(now: datetime | None = None, feeds: dict[str, str] | None = None) -> 
     for name, future in futures.items():
         try:
             items += future.result()
-        except (SourceError, requests.RequestException) as exc:
+        except SourceError as exc:
             log.warning("feed unavailable", extra={"source": name, "error": type(exc).__name__})
             failed.append(name)
     if feeds and len(failed) == len(feeds):

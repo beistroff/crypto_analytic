@@ -14,8 +14,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import requests
-
 from sentinel import aws, net
 from sentinel.config import get_settings
 from sentinel.data import SourceError
@@ -84,7 +82,7 @@ def names() -> dict[str, str]:
         pass  # no cache yet, or an unreadable one
     try:
         found = {c.symbol: c.name for c in listings(NAMES_LIMIT)}
-    except (SourceError, aws.SecretError, requests.RequestException, KeyError) as exc:
+    except (SourceError, aws.SecretError, KeyError) as exc:
         log.warning("coin names unavailable", extra={"error": type(exc).__name__})
         return {}
     try:

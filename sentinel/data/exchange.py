@@ -106,7 +106,7 @@ def candles(symbol: str, timeframe: Timeframe, limit: int = 200) -> Candles:
             return _cached(exchange, symbol, timeframe, limit)
         except NotListed:
             errors.append(f"{exchange}: not listed")
-        except (SourceError, requests.RequestException) as exc:
+        except SourceError as exc:
             log.warning("exchange failed", extra={"exchange": exchange, "error": str(exc)})
             errors.append(f"{exchange}: {exc}")
         except (ValueError, KeyError, IndexError, TypeError) as exc:  # not the expected JSON
@@ -130,14 +130,7 @@ def history(symbol: str, timeframe: Timeframe, limit: int) -> Candles:
             continue
         try:
             other = _cached(exchange, best.symbol, timeframe, limit)
-        except (
-            SourceError,
-            requests.RequestException,
-            ValueError,
-            KeyError,
-            IndexError,
-            TypeError,
-        ):
+        except (SourceError, ValueError, KeyError, IndexError, TypeError):
             continue  # the first exchange's shorter history is still an answer
         if len(other.candles) > len(best.candles):
             best = other

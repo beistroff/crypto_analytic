@@ -8,6 +8,7 @@ from requests.adapters import HTTPAdapter
 
 from sentinel import net
 from sentinel.config import HttpSettings
+from sentinel.data import SourceError
 
 KEY = {"X-CMC_PRO_API_KEY": "cmc-test-value"}
 
@@ -149,7 +150,7 @@ def test_connection_error_is_logged_and_raised(caplog):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     caplog.set_level(logging.WARNING, logger="sentinel.net")
-    with pytest.raises(requests.ConnectionError):
+    with pytest.raises(SourceError, match=r"^cmc: ConnectionError$"):
         _session(retries=0).get(f"http://127.0.0.1:{port}/v1/quotes", headers=KEY)
     [record] = [r for r in caplog.records if r.name == "sentinel.net"]
     assert record.error == "ConnectionError"

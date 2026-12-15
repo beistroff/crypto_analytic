@@ -20,8 +20,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any
 
-import requests
-
 from sentinel import aws
 from sentinel.config import get_settings
 from sentinel.data import SourceError, cmc, exchange, feargreed, flow, news_rss, newsapi
@@ -129,7 +127,6 @@ def _fetch(jobs: dict[str, Callable[[], Any]]) -> dict[str, Any]:
         except (
             SourceError,
             aws.SecretError,
-            requests.RequestException,
             ValueError,
             KeyError,
             IndexError,

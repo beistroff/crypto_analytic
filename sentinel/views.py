@@ -15,8 +15,6 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-import requests
-
 from sentinel import config
 from sentinel.alerts import news as alerts_news
 from sentinel.alerts import watch as alerts_watch
@@ -143,7 +141,7 @@ def brief(limit: int) -> View:
     }
     try:
         listed = cmc.listings(limit)
-    except (SourceError, requests.RequestException):
+    except SourceError:
         listed = []
         data["btc"]["missing"].append("cmc")
     skip = signals_scan.STABLECOINS | signals_scan.WRAPPED
@@ -169,7 +167,7 @@ def brief(limit: int) -> View:
         data["btc"]["missing"].append("rss")
     try:
         data["stocks"] = stocks.moves()
-    except (SourceError, requests.RequestException):
+    except SourceError:
         data["stocks"] = None
         data["btc"]["missing"].append("stocks")
     try:
@@ -812,14 +810,14 @@ def _market_context() -> tuple[dict[str, Any], list[str]]:
     try:
         mood = feargreed.latest()
         market["fear_greed"] = mood.value
-    except (SourceError, requests.RequestException) as exc:
+    except SourceError as exc:
         _skip("feargreed", exc, missing)
     try:
         metrics = cmc.global_metrics()
         market["btc_dominance"] = rounded(metrics.btc_dominance, 1)
         market["total_mcap_chg_24h"] = rounded(metrics.total_mcap_chg_24h, 2)
         market["stablecoin_share"] = rounded(metrics.stablecoin_share, 1)
-    except (SourceError, requests.RequestException) as exc:
+    except SourceError as exc:
         _skip("cmc_global", exc, missing)
     return market, missing
 
@@ -833,7 +831,7 @@ def _live_price(symbol: str) -> float | None:
     """The coin's latest exchange price (hourly candles, cached), or None if unreadable."""
     try:
         return exchange.candles(symbol, "1h", 2).price
-    except (SourceError, requests.RequestException) as exc:
+    except SourceError as exc:
         log.warning("no live price", extra={"symbol": symbol, "error": type(exc).__name__})
         return None
 
