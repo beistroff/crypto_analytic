@@ -22,7 +22,16 @@ from typing import Any
 
 from sentinel import aws
 from sentinel.config import get_settings
-from sentinel.data import SourceError, cmc, exchange, feargreed, flow, news_rss, newsapi
+from sentinel.data import (
+    MALFORMED,
+    SourceError,
+    cmc,
+    exchange,
+    feargreed,
+    flow,
+    news_rss,
+    newsapi,
+)
 from sentinel.data.exchange import NotListed
 from sentinel.signals import btc_regime, indicators, schema
 
@@ -123,7 +132,7 @@ def _fetch(jobs: dict[str, Callable[[], Any]]) -> dict[str, Any]:
         except NotListed:
             log.info("source not listed", extra={"source": name})
             results[name] = None
-        except (SourceError, aws.SecretError) as exc:
+        except (SourceError, aws.SecretError, *MALFORMED) as exc:
             log.warning("source unavailable", extra={"source": name, "error": type(exc).__name__})
     return results
 
