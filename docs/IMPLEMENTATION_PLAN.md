@@ -55,7 +55,6 @@ sentinel/        # the package: cli.py, views.py (JSON and Telegram forms), conf
   store/         # DynamoDB repositories (real, sim)
   portfolio/     # buy, sell, average price, realised P&L
   alerts/        # watch check, news alert
-  eval/          # legacy rule baseline
 openclaw/        # bootstrap.sh, workspace/ (SOUL, AGENTS, skills), automations/, README (instance setup)
 ops/             # s3_backup.sh and other instance scripts
 analysis/        # experiment statistics

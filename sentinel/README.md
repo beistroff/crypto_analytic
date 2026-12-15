@@ -66,7 +66,7 @@ Nothing is required for a first look: the commands in "Try it" below run with no
 | You want | You need |
 | --- | --- |
 | Candles, a coin snapshot, news alerts | Nothing (public APIs) |
-| Market-wide commands (`market overview`, `top`, `scalp`, `scan`, `brief`, `whales`) and the market block of a snapshot | A CoinMarketCap key (free Basic plan) in SSM as `/sentinel/cmc_api_key` |
+| Market-wide commands (`market overview`, `scan`, `brief`) and the market block of a snapshot | A CoinMarketCap key (free Basic plan) in SSM as `/sentinel/cmc_api_key` |
 | Most-read news (`news long`, `news world`) | A NewsAPI key (free plan, about a day late) as `/sentinel/newsapi_key` |
 | The trade journal (`trade`, `portfolio`) | AWS credentials and the DynamoDB table `sentinel-real` |
 | Watches and predictions (`watch`, `predict`) | AWS credentials and the DynamoDB table `sentinel-sim` |
@@ -132,7 +132,6 @@ Symbols are tickers (`SOL`, not `Solana`). Every command takes `--format json|te
 | `market brief [--limit 30]` | The facts for a daily note: BTC, top movers, headlines, stock indexes, BTC's levels |
 | `market overview [--symbol BTC,SOL]` | Fear & Greed, BTC dominance, market cap, quotes |
 | `market candles SYMBOL [--tf 1w\|1d\|4h\|1h\|15m] [--limit 104]` | UTC candles with the range's high and low (default: 104 weeks) |
-| `market top [--limit 15]`, `market scalp [--limit 50]`, `market whales SYMBOL` | Older rule-based views |
 
 ### News
 
