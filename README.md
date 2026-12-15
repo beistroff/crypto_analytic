@@ -58,7 +58,6 @@ It is important to understand that this repository contains the core, shareable 
 | `ops/` | Backup, share-sync and system report scripts |
 | `experiment.yaml`, `analysis/` | The model comparison and its statistics |
 | `docs/` | The implementation plan and the release steps |
-| `legacy/` | The old standalone scripts |
 
 ## Getting started
 
