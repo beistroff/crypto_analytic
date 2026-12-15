@@ -10,7 +10,7 @@ Core first, then the experiment, the rest later (see 0.2). One roadmap step is o
 
 | Topic | Decision |
 | --- | --- |
-| Gateway | OpenClaw, version pinned, gateway on localhost, no ClawHub skills, exec allowlist (`sentinel` and the `ops/` scripts by name). |
+| Gateway | OpenClaw, version pinned, gateway on localhost, no ClawHub skills, exec allowlist (`sentinel` and the `ops/` scripts by name); any other command asks the user in Telegram first. |
 | Chat model | Claude Haiku 5.5, with free Gemini Flash and Flash Lite models as fallbacks. GPT models through the ChatGPT subscription run on OpenClaw's own runtime (`models.providers.openai.agentRuntime.id openclaw`), because the Codex runtime refuses the exec allowlist. |
 | Claude API | An Anthropic API key with prepaid credit, a $5 monthly spend limit and no auto-reload. No background model jobs (memory dreaming, skill workshop) run on it. |
 | Data access | `sentinel` commands return compact JSON. The agent never holds an API key: keys stay in SSM and are read by `sentinel` itself. |
