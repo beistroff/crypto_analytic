@@ -1,6 +1,6 @@
 # OpenClaw Agent
 
-This directory holds the agent's OpenClaw side: its workspace (persona, rules, memory templates) and the instance bootstrap. The data tools the agent calls are the `sentinel` package at the repo root (`sentinel --help`); operational shell scripts are in `ops/`; the old standalone scripts are kept unchanged in `legacy/` until their replacements are proven.
+This directory holds the agent's OpenClaw side: its workspace (persona, rules, memory templates) and the instance bootstrap. The data tools the agent calls are the `sentinel` package at the repo root (`sentinel --help`); operational shell scripts are in `ops/`.
 
 **Note:** This directory does not contain the agent's full memory or context. Those dynamic files are generated during operation within the `/workspace` and are backed up separately to S3 (`ops/s3_backup.sh`).
 
@@ -49,7 +49,7 @@ Done by hand over SSM once bootstrap has finished (`~/sentinel/.ready` exists). 
    openclaw config set channels.telegram.allowFrom "[\"tg:$(aws ssm get-parameter --region us-east-1 --name /sentinel/telegram_user_id --with-decryption --query Parameter.Value --output text)\"]" --strict-json
    openclaw config set channels.telegram.configWrites false
    ```
-7. Heartbeats off until `HEARTBEAT.md` is rewritten: `openclaw config set agents.defaults.heartbeat.every "0m"`.
+7. Heartbeats off (scheduled work runs as automations, steps 11 and 12): `openclaw config set agents.defaults.heartbeat.every "0m"`.
 8. Exec only for `sentinel` and the `ops/` scripts:
    ```bash
    openclaw exec-policy set --host gateway --security allowlist --ask off --ask-fallback deny
