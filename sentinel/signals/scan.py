@@ -160,7 +160,7 @@ def _funding(symbol: str) -> tuple[float | None, bool]:
         return flow.funding(symbol)[0], True
     except NotListed:
         return None, True
-    except (SourceError, ValueError, KeyError, IndexError, TypeError) as exc:
+    except SourceError as exc:
         log.warning("funding unavailable", extra={"symbol": symbol, "error": type(exc).__name__})
         return None, False
 

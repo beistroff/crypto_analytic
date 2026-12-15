@@ -8,7 +8,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from sentinel import net
-from sentinel.data import SourceError
+from sentinel.data import MALFORMED, SourceError
 
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
 INDEXES = {"S&P 500": "^GSPC", "Nasdaq": "^IXIC"}
@@ -28,6 +28,6 @@ def moves() -> dict[str, float]:
             quote_ = response.json()["chart"]["result"][0]["indicators"]["quote"][0]
             closes = [c for c in quote_["close"] if c is not None]
             out[name] = round((closes[-1] / closes[-2] - 1) * 100, 2)
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
+        except MALFORMED as exc:
             raise SourceError(f"Yahoo {ticker}: unexpected reply") from exc
     return out

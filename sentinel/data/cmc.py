@@ -16,7 +16,7 @@ from typing import Any
 
 from sentinel import aws, net
 from sentinel.config import get_settings
-from sentinel.data import SourceError
+from sentinel.data import MALFORMED, SourceError
 
 BASE_URL = "https://pro-api.coinmarketcap.com"
 NAMES_LIMIT = 100
@@ -82,7 +82,7 @@ def names() -> dict[str, str]:
         pass  # no cache yet, or an unreadable one
     try:
         found = {c.symbol: c.name for c in listings(NAMES_LIMIT)}
-    except (SourceError, aws.SecretError, KeyError) as exc:
+    except (SourceError, aws.SecretError) as exc:
         log.warning("coin names unavailable", extra={"error": type(exc).__name__})
         return {}
     try:
@@ -99,18 +99,21 @@ def global_metrics() -> Market:
     and where the money trades: the volume's change against yesterday and the share of it
     outside BTC (field names from CMC's API reference, checked 26 Oct 2026)."""
     data = _get("/v1/global-metrics/quotes/latest", {"convert": "USD"})
-    usd = data.get("quote", {}).get("USD", {})
-    total = usd.get("total_market_cap")
-    stable = usd.get("stablecoin_market_cap")
-    share = stable / total * 100 if stable is not None and total else None
-    volume, alt_volume = usd.get("total_volume_24h"), usd.get("altcoin_volume_24h")
-    return Market(
-        btc_dominance=data.get("btc_dominance"),
-        total_mcap_chg_24h=usd.get("total_market_cap_yesterday_percentage_change"),
-        stablecoin_share=share,
-        vol_chg_24h=usd.get("total_volume_24h_yesterday_percentage_change"),
-        alt_vol_share=alt_volume / volume * 100 if alt_volume is not None and volume else None,
-    )
+    try:
+        usd = data.get("quote", {}).get("USD", {})
+        total = usd.get("total_market_cap")
+        stable = usd.get("stablecoin_market_cap")
+        share = stable / total * 100 if stable is not None and total else None
+        volume, alt_volume = usd.get("total_volume_24h"), usd.get("altcoin_volume_24h")
+        return Market(
+            btc_dominance=data.get("btc_dominance"),
+            total_mcap_chg_24h=usd.get("total_market_cap_yesterday_percentage_change"),
+            stablecoin_share=share,
+            vol_chg_24h=usd.get("total_volume_24h_yesterday_percentage_change"),
+            alt_vol_share=alt_volume / volume * 100 if alt_volume is not None and volume else None,
+        )
+    except MALFORMED as exc:
+        raise SourceError("CMC global metrics: unexpected reply") from exc
 
 
 def _get(path: str, params: dict[str, Any]) -> Any:
@@ -129,15 +132,18 @@ def _get(path: str, params: dict[str, Any]) -> Any:
 
 
 def _coin(raw: dict[str, Any]) -> Coin:
-    usd = raw["quote"]["USD"]
-    return Coin(
-        symbol=raw["symbol"],
-        name=raw["name"],
-        price=usd["price"],
-        change_1h=usd.get("percent_change_1h"),
-        change_24h=usd["percent_change_24h"],
-        volume_24h=usd.get("volume_24h") or 0.0,
-        market_cap=usd.get("market_cap") or 0.0,
-        change_7d=usd.get("percent_change_7d"),
-        is_stablecoin="stablecoin" in (raw.get("tags") or []),
-    )
+    try:
+        usd = raw["quote"]["USD"]
+        return Coin(
+            symbol=raw["symbol"],
+            name=raw["name"],
+            price=usd["price"],
+            change_1h=usd.get("percent_change_1h"),
+            change_24h=usd["percent_change_24h"],
+            volume_24h=usd.get("volume_24h") or 0.0,
+            market_cap=usd.get("market_cap") or 0.0,
+            change_7d=usd.get("percent_change_7d"),
+            is_stablecoin="stablecoin" in (raw.get("tags") or []),
+        )
+    except MALFORMED as exc:
+        raise SourceError("CMC: unexpected coin data") from exc

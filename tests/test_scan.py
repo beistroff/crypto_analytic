@@ -160,7 +160,8 @@ def test_symbol_adds_coins_outside_the_listing(top50):
 
 
 def test_failed_funding_is_missing_but_no_swap_is_not(top50):
-    top50.okx.routes[flow.FUNDING] = (500, {})
+    malformed = {"code": "0", "data": [{"fundingRate": "n/a"}]}
+    top50.okx.routes[flow.FUNDING] = (200, {}, malformed)
     assert json.loads(_run())["missing"] == ["NOPE", "funding"]
     top50.okx.routes[flow.FUNDING] = (200, {}, {"code": "51001", "data": [], "msg": ""})
     data = json.loads(_run())

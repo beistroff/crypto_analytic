@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sentinel import net
-from sentinel.data import SourceError
+from sentinel.data import MALFORMED, SourceError
 
 URL = "https://api.alternative.me/fng/"
 
@@ -23,5 +23,5 @@ def latest() -> Mood:
     try:
         entry = response.json()["data"][0]
         return Mood(value=int(entry["value"]), label=entry["value_classification"])
-    except (ValueError, KeyError, IndexError, TypeError) as exc:
+    except MALFORMED as exc:
         raise SourceError("Fear & Greed: unexpected reply") from exc

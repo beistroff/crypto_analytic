@@ -123,15 +123,7 @@ def _fetch(jobs: dict[str, Callable[[], Any]]) -> dict[str, Any]:
         except NotListed:
             log.info("source not listed", extra={"source": name})
             results[name] = None
-        # The last four: a reply that is not the expected JSON (e.g. a maintenance page).
-        except (
-            SourceError,
-            aws.SecretError,
-            ValueError,
-            KeyError,
-            IndexError,
-            TypeError,
-        ) as exc:
+        except (SourceError, aws.SecretError) as exc:
             log.warning("source unavailable", extra={"source": name, "error": type(exc).__name__})
     return results
 

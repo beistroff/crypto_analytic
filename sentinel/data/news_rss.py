@@ -17,7 +17,7 @@ import feedparser
 
 from sentinel import net
 from sentinel.config import get_settings
-from sentinel.data import SourceError
+from sentinel.data import MALFORMED, SourceError
 from sentinel.data.newsapi import Headline, coin_names, names_coin
 
 WINDOW = timedelta(hours=24)
@@ -90,13 +90,16 @@ def _read(name: str, url: str) -> list[Item]:
     if not parsed.get("version"):  # an empty body has no such key
         raise SourceError(f"RSS {name}: not a feed")
     items = []
-    for entry in parsed.entries:
-        stamp = entry.get("published_parsed") or entry.get("updated_parsed")
-        title, link = (entry.get("title") or "").strip(), entry.get("link") or ""
-        # Without a date there is no telling whether it is from the last 24 h.
-        if stamp and title and link:
-            published = datetime(*stamp[:6], tzinfo=UTC)
-            items.append(Item(Headline(title=title, source=name, url=link), published))
+    try:
+        for entry in parsed.entries:
+            stamp = entry.get("published_parsed") or entry.get("updated_parsed")
+            title, link = (entry.get("title") or "").strip(), entry.get("link") or ""
+            # Without a date there is no telling whether it is from the last 24 h.
+            if stamp and title and link:
+                published = datetime(*stamp[:6], tzinfo=UTC)
+                items.append(Item(Headline(title=title, source=name, url=link), published))
+    except MALFORMED as exc:
+        raise SourceError(f"RSS {name}: unexpected entry") from exc
     return items
 
 
