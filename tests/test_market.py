@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -8,16 +7,10 @@ from click.testing import CliRunner
 from sentinel.cli import cli
 from sentinel.data import cmc, feargreed, newsapi
 
-# The `apis` fixture (conftest.py) serves these fixtures from local servers.
-FIXTURES = Path(__file__).parent / "fixtures"
-LISTINGS = "/v1/cryptocurrency/listings/latest"
+# The `apis` fixture (conftest.py) serves the recorded fixtures from local servers.
 QUOTES = "/v1/cryptocurrency/quotes/latest"
 GLOBAL = "/v1/global-metrics/quotes/latest"
 CMC_INVALID_KEY = (401, {}, {"status": {"error_code": 1001, "error_message": "API key invalid"}})
-
-
-def _fixture(name):
-    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def _run(*args):
