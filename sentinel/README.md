@@ -223,7 +223,7 @@ The JSON of a call:
 | Folder | What is in it |
 | --- | --- |
 | `cli.py` | The commands: options in, one view out |
-| `views.py` | Each command's result in both output forms |
+| `views/` | Each command's result in both output forms, one module per command group |
 | `data/` | One client per source (CoinMarketCap, exchanges, news, Fear & Greed, stock indexes) |
 | `signals/` | Indicators, the snapshot and the market scan |
 | `alerts/` | Watches and news alerts |
