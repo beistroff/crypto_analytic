@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 
 from sentinel import aws, net
 from sentinel.config import get_settings
+from sentinel.data import SourceError
 from sentinel.llm import LLMError, Usage, reason
 
 URL = "https://api.deepseek.com/chat/completions"
@@ -52,8 +53,8 @@ def call[T: BaseModel](
             response = net.session("deepseek").post(
                 URL, json=body, headers=headers, timeout=TIMEOUT_S
             )
-        except requests.RequestException as exc:
-            raise LLMError(f"deepseek {type(exc).__name__}") from exc
+        except SourceError as exc:
+            raise LLMError(str(exc)) from exc
         if response.status_code not in net.RETRY_STATUSES or attempt == attempts - 1:
             break
         time.sleep(RETRY_DELAY_S * 2**attempt)

@@ -10,3 +10,7 @@ from __future__ import annotations
 
 class SourceError(RuntimeError):
     """An API answered with an error. The message holds the status and error code only."""
+
+
+# What parsing a reply that is not the expected JSON raises (e.g. a maintenance page).
+MALFORMED = (ValueError, KeyError, IndexError, TypeError)

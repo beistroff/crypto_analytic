@@ -20,6 +20,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from sentinel import aws, net
 from sentinel.config import get_settings
+from sentinel.data import SourceError
 
 CMC_KEY_INFO_URL = "https://pro-api.coinmarketcap.com/v1/key/info"
 GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -154,8 +155,8 @@ def _classify(exc: Exception) -> tuple[str, bool]:
         return str(exc), not exc.transient
     if isinstance(exc, ClientError | BotoCoreError):
         return aws.error_code(exc), not aws.is_transient(exc)
-    if isinstance(exc, requests.RequestException):
-        return type(exc).__name__, False
+    if isinstance(exc, SourceError):  # only sentinel.net raises it here: no response
+        return str(exc), False
     return type(exc).__name__, True
 
 

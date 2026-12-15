@@ -112,7 +112,7 @@ def test_overview_telegram(apis):
 
 
 def test_overview_survives_a_missing_source(apis):
-    apis.fng.routes["/fng/"] = (404, {})
+    apis.fng.routes["/fng/"] = (200, {}, b"<html>maintenance</html>")  # not JSON
     data = _json(_run("market", "overview", "--symbol", "BTC,NOPE"))
     assert data["market"]["fear_greed"] is None
     assert data["missing"] == ["feargreed"]

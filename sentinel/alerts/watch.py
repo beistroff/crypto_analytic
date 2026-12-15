@@ -25,7 +25,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
 
-import requests
 from ulid import ULID
 
 from sentinel.data import SourceError, exchange
@@ -171,7 +170,7 @@ def check() -> CheckResult:
         result.checked += 1
         try:
             hit = find_hit(watch)
-        except (SourceError, requests.RequestException) as exc:
+        except SourceError as exc:
             log.warning("no candles", extra={"symbol": watch.symbol, "error": str(exc)})
             if watch.symbol not in result.missing:
                 result.missing.append(watch.symbol)

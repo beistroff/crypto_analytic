@@ -35,9 +35,7 @@ from dataclasses import astuple, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-import requests
-
-from sentinel.data import SourceError, cmc, exchange, flow, news_rss
+from sentinel.data import MALFORMED, SourceError, cmc, exchange, flow, news_rss
 from sentinel.data.exchange import NotListed
 from sentinel.signals import indicators, schema, snapshot
 from sentinel.signals.snapshot import DAILY_LIMIT, HOURLY_LIMIT, iso, rounded, sig
@@ -150,7 +148,7 @@ def _candles(symbol: str, timeframe: exchange.Timeframe) -> exchange.Candles | N
     limit = DAILY_LIMIT if timeframe == "1d" else HOURLY_LIMIT
     try:
         return exchange.candles(symbol, timeframe, limit)
-    except (SourceError, requests.RequestException) as exc:
+    except SourceError as exc:
         log.info("no candles", extra={"symbol": symbol, "error": type(exc).__name__})
         return None
 
@@ -162,14 +160,7 @@ def _funding(symbol: str) -> tuple[float | None, bool]:
         return flow.funding(symbol)[0], True
     except NotListed:
         return None, True
-    except (
-        SourceError,
-        requests.RequestException,
-        ValueError,
-        KeyError,
-        IndexError,
-        TypeError,
-    ) as exc:
+    except (SourceError, *MALFORMED) as exc:
         log.warning("funding unavailable", extra={"symbol": symbol, "error": type(exc).__name__})
         return None, False
 

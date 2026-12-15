@@ -20,8 +20,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import requests
-
 from sentinel import aws, net
 from sentinel.config import get_settings
 from sentinel.data import SourceError, exchange
@@ -51,7 +49,7 @@ def build(days: int, coins: list[str]) -> Built:
     for symbol in coins:
         try:
             coin = btc if symbol == "BTC" else daily(symbol, limit)
-        except (SourceError, requests.RequestException):
+        except SourceError:
             missing.append(symbol)
             continue
         rows.extend(coin_rows(symbol, coin, btc, days))
@@ -127,7 +125,10 @@ def _okx_days(symbol: str, limit: int) -> list[Candle]:
         if rows:
             params["after"] = rows[-1][0]
         response = net.session("okx").get(exchange.OKX_URL, params=params)
-        body = response.json()
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}  # not JSON: the code check below raises SourceError
         if body.get("code") == exchange.OKX_NOT_LISTED:
             return []
         if response.status_code != 200 or body.get("code") != "0":

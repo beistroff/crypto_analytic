@@ -27,8 +27,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import requests
-
 from sentinel.data import SourceError, exchange
 from sentinel.data.exchange import Candle, Timeframe
 from sentinel.predict.validator import HORIZONS
@@ -65,7 +63,7 @@ def score() -> ScoreResult:
         try:
             # One fixed limit, so calls on the same coin share one cached fetch.
             candles = exchange.candles(pred.symbol, timeframe, exchange.OKX_MAX_LIMIT).candles
-        except (SourceError, requests.RequestException) as exc:
+        except SourceError as exc:
             log.warning("no candles", extra={"symbol": pred.symbol, "error": str(exc)})
             if pred.symbol not in result.missing:
                 result.missing.append(pred.symbol)

@@ -30,7 +30,7 @@ import requests
 
 from sentinel import net
 from sentinel.config import Exchange, get_settings
-from sentinel.data import SourceError
+from sentinel.data import MALFORMED, SourceError
 
 Timeframe = Literal["1w", "1d", "4h", "1h", "15m"]
 PERIOD = {
@@ -106,15 +106,9 @@ def candles(symbol: str, timeframe: Timeframe, limit: int = 200) -> Candles:
             return _cached(exchange, symbol, timeframe, limit)
         except NotListed:
             errors.append(f"{exchange}: not listed")
-        except (SourceError, requests.RequestException) as exc:
+        except SourceError as exc:
             log.warning("exchange failed", extra={"exchange": exchange, "error": str(exc)})
             errors.append(f"{exchange}: {exc}")
-        except (ValueError, KeyError, IndexError, TypeError) as exc:  # not the expected JSON
-            log.warning(
-                "exchange reply malformed",
-                extra={"exchange": exchange, "error": type(exc).__name__},
-            )
-            errors.append(f"{exchange}: malformed reply")
     raise SourceError(f"no candles for {symbol} ({'; '.join(errors)})")
 
 
@@ -130,14 +124,7 @@ def history(symbol: str, timeframe: Timeframe, limit: int) -> Candles:
             continue
         try:
             other = _cached(exchange, best.symbol, timeframe, limit)
-        except (
-            SourceError,
-            requests.RequestException,
-            ValueError,
-            KeyError,
-            IndexError,
-            TypeError,
-        ):
+        except SourceError:
             continue  # the first exchange's shorter history is still an answer
         if len(other.candles) > len(best.candles):
             best = other
@@ -152,8 +139,11 @@ def _cached(exchange: Exchange, symbol: str, timeframe: Timeframe, limit: int) -
     if hit is not None and now - hit.fetched_at < timedelta(seconds=settings.candle_cache_s):
         return hit
     fetch = _okx if exchange == "okx" else _kraken
-    rows = fetch(pair(exchange, symbol), timeframe, limit)
-    result = _candles(symbol, exchange, timeframe, rows, now)
+    try:
+        rows = fetch(pair(exchange, symbol), timeframe, limit)
+        result = _candles(symbol, exchange, timeframe, rows, now)
+    except MALFORMED as exc:
+        raise SourceError("malformed reply") from exc
     _write_cache(path, result, rows)
     return result
 
