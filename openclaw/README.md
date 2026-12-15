@@ -50,11 +50,13 @@ Done by hand over SSM once bootstrap has finished (`~/sentinel/.ready` exists). 
    openclaw config set channels.telegram.configWrites false
    ```
 7. Heartbeats off (scheduled work runs as automations, steps 11 and 12): `openclaw config set agents.defaults.heartbeat.every "0m"`.
-8. Exec only for `sentinel` and the `ops/` scripts:
+8. Exec: `sentinel` and the `ops/` scripts run freely, each by name (a glob would also run any new file dropped into `ops/`). Any other command, such as a script the agent writes in its workspace for a job you gave it, asks you first in Telegram (`/approve <id> allow-once|allow-always|deny`); with no answer it is denied.
    ```bash
-   openclaw exec-policy set --host gateway --security allowlist --ask off --ask-fallback deny
+   openclaw exec-policy set --host gateway --security allowlist --ask on-miss --ask-fallback deny
    openclaw approvals allowlist add --agent main "/home/ubuntu/sentinel/venv/bin/sentinel"
-   openclaw approvals allowlist add --agent main "/home/ubuntu/sentinel/src/ops/*.sh"
+   for s in sys_report s3_backup s3_share_sync; do
+     openclaw approvals allowlist add --agent main "/home/ubuntu/sentinel/src/ops/$s.sh"
+   done
    ```
 9. Workspace: copy `SOUL.md`, `IDENTITY.md`, `AGENTS.md`, `TOOLS.md`, `skills/` and `memory/lessons_learned.md` from `~/sentinel/src/openclaw/workspace/` into `~/.openclaw/workspace/`, write `USER.md` from `USER.md.example` by hand (it stays on the instance), and delete `BOOTSTRAP.md`.
 10. Run `openclaw config validate && systemctl --user start openclaw-gateway.service`. In Telegram send `/new`, then "run a health check".
