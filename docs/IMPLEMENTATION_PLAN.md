@@ -46,7 +46,7 @@ Each step is one PR. A PR that touches DynamoDB or the instance merges only afte
 ## 1. Repository layout
 
 ```text
-sentinel/        # the package: cli.py, views.py (JSON and Telegram forms), config, aws (SSM), net (HTTP), log, health
+sentinel/        # the package: cli.py, views/ (JSON and Telegram forms, one module per command group), config, aws (SSM), net (HTTP), log, health
   data/          # sources: cmc, feargreed, exchange (OKX, Kraken), flow, news_rss, newsapi
   signals/       # indicators, btc_regime, snapshot, scan, schema
   llm/           # model clients and prompts/
