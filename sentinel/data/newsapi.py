@@ -24,8 +24,8 @@ FETCH_FACTOR = 4
 MAX_PAGE_SIZE = 20
 COIN_DAYS = 14
 WORLD_DAYS = 3
-# Titles only: rates, inflation, recession, trade, US policy, bans, war and AI, in stories
-# about markets.
+# Titles only: rates, inflation, recession, trade, US policy, bans, major world events and AI,
+# in stories about markets.
 WORLD_QUERY = (
     '("Federal Reserve" OR Fed OR "interest rates" OR inflation OR recession OR tariffs '
     'OR SEC OR regulation OR ban OR sanctions OR war OR "artificial intelligence" OR AI) '

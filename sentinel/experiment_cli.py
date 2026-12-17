@@ -22,7 +22,11 @@ def cli() -> None:
 
 
 @cli.command("run")
-@click.option("--slot", type=click.Choice(runner.SLOTS), help="Default: the current UTC slot.")
+@click.option(
+    "--slot",
+    type=click.Choice(runner.SLOTS),
+    help="UTC hour of the run (default: the current slot), e.g. --slot 08.",
+)
 @FORMAT
 @_source_errors
 def experiment_run(slot: str | None, fmt: str) -> None:
@@ -37,7 +41,12 @@ def nb() -> None:
 
 
 @nb.command("build-dataset")
-@click.option("--days", type=click.IntRange(400, 1500), default=1095)
+@click.option(
+    "--days",
+    type=click.IntRange(400, 1500),
+    default=1095,
+    help="How many days of history, 400 to 1500, e.g. --days 730.",
+)
 @FORMAT
 @_source_errors
 def nb_build_dataset(days: int, fmt: str) -> None:
@@ -46,7 +55,11 @@ def nb_build_dataset(days: int, fmt: str) -> None:
 
 
 @nb.command("train")
-@click.option("--dataset", "key", help="S3 key of a dataset (default: the newest).")
+@click.option(
+    "--dataset",
+    "key",
+    help="S3 key of a dataset (default: the newest), e.g. --dataset datasets/nb/2026-11-01.csv.gz.",
+)
 @FORMAT
 @_source_errors
 def nb_train(key: str | None, fmt: str) -> None:
