@@ -1,4 +1,4 @@
-"""Training and walk-forward validation (plan 5.3): ``sentinel nb train``.
+"""Training and walk-forward validation (plan 5.3): ``sentinel-experiment nb train``.
 
 Walk-forward: train on every day before a test month of ``TEST_DAYS``, predict that
 month, move on by a month; the first test month comes after ``MIN_TRAIN_DAYS``. Every

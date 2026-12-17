@@ -70,8 +70,8 @@ Nothing is required for a first look: the commands in "Try it" below run with no
 | Most-read news (`news long`, `news world`) | A NewsAPI key (free plan, about a day late) as `/sentinel/newsapi_key` |
 | The trade journal (`trade`, `portfolio`) | AWS credentials and the DynamoDB table `sentinel-real` |
 | Watches and predictions (`watch`, `predict`) | AWS credentials and the DynamoDB table `sentinel-sim` |
-| Naive Bayes (`nb`) | AWS credentials and an S3 bucket |
-| The model comparison (`experiment run`) | The above, plus a key for each model provider in [`experiment.yaml`](../experiment.yaml): `/sentinel/gemini_api_key`, `/sentinel/anthropic_api_key`, `/sentinel/deepseek_api_key` (the GPT arm runs through a logged-in `openclaw` binary instead of a key) |
+| Naive Bayes (`sentinel-experiment nb`) | AWS credentials and an S3 bucket |
+| The model comparison (`sentinel-experiment run`) | The above, plus a key for each model provider in [`experiment.yaml`](../experiment.yaml): `/sentinel/gemini_api_key`, `/sentinel/anthropic_api_key`, `/sentinel/deepseek_api_key` (the GPT arm runs through a logged-in `openclaw` binary instead of a key) |
 
 For now, everything the CLI stores lives in AWS: keys in SSM Parameter Store (`SecureString`), the journals in DynamoDB, the Naive Bayes files in S3. There is no local option yet (keys from environment variables, files on disk); that is future work. The commands on public data run anywhere.
 
@@ -198,10 +198,10 @@ The JSON of a call:
 
 | Command | What it does |
 | --- | --- |
-| `experiment run [--slot 00\|08\|16]` | One run of [`experiment.yaml`](../experiment.yaml): a snapshot per coin, one call per model arm on that same snapshot. A re-run of a slot only retries the calls that failed |
-| `nb build-dataset [--days 1095]` | Daily features and next-day returns of the experiment's coins, stored in S3 |
-| `nb train [--dataset KEY]` | Trains the model and prints a walk-forward report |
-| `nb check SYMBOL` | The model's chance that the coin closes higher the next day, with the features behind it. A weak second opinion, never a signal by itself |
+| `sentinel-experiment experiment run [--slot 00\|08\|16]` | One run of [`experiment.yaml`](../experiment.yaml): a snapshot per coin, one call per model arm on that same snapshot. A re-run of a slot only retries the calls that failed |
+| `sentinel-experiment nb build-dataset [--days 1095]` | Daily features and next-day returns of the experiment's coins, stored in S3 |
+| `sentinel-experiment nb train [--dataset KEY]` | Trains the model and prints a walk-forward report |
+| `sentinel-experiment nb check SYMBOL` | The model's chance that the coin closes higher the next day, with the features behind it. A weak second opinion, never a signal by itself |
 
 ### Housekeeping
 

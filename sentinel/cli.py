@@ -22,12 +22,11 @@ from sentinel.alerts import watch as alerts_watch
 from sentinel.alerts.watch import WatchError
 from sentinel.config import get_settings
 from sentinel.data import SourceError
-from sentinel.nb import check, history, train
 from sentinel.portfolio import paper as paper_book
 from sentinel.portfolio import service
 from sentinel.portfolio.paper import PaperError
 from sentinel.portfolio.service import JournalError
-from sentinel.predict import journal, runner, scorer
+from sentinel.predict import journal, scorer
 from sentinel.predict.journal import PredictError
 from sentinel.store.real import VersionConflict
 
@@ -318,53 +317,6 @@ def predict_score(fmt: str) -> None:
 def predict_export(days: int, fmt: str) -> None:
     """The calls of the last days with their results and hit rates, for a review."""
     _emit(views.predictions_exported(journal.export(days), days), fmt)
-
-
-@cli.group()
-def experiment() -> None:
-    """The model comparison: every arm calls the same snapshots (experiment.yaml)."""
-
-
-@experiment.command("run")
-@click.option("--slot", type=click.Choice(runner.SLOTS), help="Default: the current UTC slot.")
-@FORMAT
-@_source_errors
-def experiment_run(slot: str | None, fmt: str) -> None:
-    """One run: a snapshot per coin, a call per arm (an OpenClaw automation runs this at
-    00:05, 08:05 and 16:05 UTC and sends this line to Telegram)."""
-    _emit(views.experiment_ran(runner.run(slot)), fmt)
-
-
-@cli.group()
-def nb() -> None:
-    """Naive Bayes: a second opinion from market history, never the source of truth."""
-
-
-@nb.command("build-dataset")
-@click.option("--days", type=click.IntRange(400, 1500), default=1095)
-@FORMAT
-@_source_errors
-def nb_build_dataset(days: int, fmt: str) -> None:
-    """Daily features and next-day returns of the experiment coins, stored in S3."""
-    _emit(views.dataset_built(history.build(days, runner.load().coins)), fmt)
-
-
-@nb.command("train")
-@click.option("--dataset", "key", help="S3 key of a dataset (default: the newest).")
-@FORMAT
-@_source_errors
-def nb_train(key: str | None, fmt: str) -> None:
-    """Walk-forward report, then the model on every day of the dataset, stored in S3."""
-    _emit(views.model_trained(train.train(key)), fmt)
-
-
-@nb.command("check")
-@click.argument("symbol")
-@FORMAT
-@_source_errors
-def nb_check(symbol: str, fmt: str) -> None:
-    """P(next day up) for a coin from the stored model, and the features behind it."""
-    _emit(views.nb_checked(check.check(symbol)), fmt)
 
 
 @cli.group()

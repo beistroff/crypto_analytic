@@ -2,9 +2,9 @@
 
 Loads the model from S3 (``models/nb/latest.json``, once per process), computes the coin's
 three features from its last ``WINDOW`` finished days as in training, and returns
-P(tomorrow closes up) with the features that pushed it most. Used by ``sentinel nb check
+P(tomorrow closes up) with the features that pushed it most. Used by ``sentinel-experiment nb check
 SYM`` and by the gate of arm L1G. A model trained with other features is refused until
-``sentinel nb train`` runs again.
+``sentinel-experiment nb train`` runs again.
 """
 
 from __future__ import annotations
@@ -41,14 +41,14 @@ def model() -> tuple[str, nb.Model]:
     try:
         pointer = json.loads(s3.get_object(Bucket=bucket, Key=LATEST)["Body"].read())
     except s3.exceptions.NoSuchKey as exc:
-        raise SourceError("no model yet: run sentinel nb train") from exc
+        raise SourceError("no model yet: run sentinel-experiment nb train") from exc
     doc = json.loads(s3.get_object(Bucket=bucket, Key=pointer["key"])["Body"].read())
     stored = {
         name: (f["column"], tuple(f["edges"]), tuple(f["categories"]))
         for name, f in doc["features"].items()
     }
     if stored != features.FEATURES:
-        raise SourceError(f"{pointer['key']} has other features: run sentinel nb train")
+        raise SourceError(f"{pointer['key']} has other features: run sentinel-experiment nb train")
     # JSON lists, not tuples: the model only indexes and unpacks them.
     return pointer["key"], nb.Model(priors=doc["priors"], likelihoods=doc["likelihoods"])
 

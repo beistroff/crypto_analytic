@@ -97,11 +97,11 @@ Task numbers stay as they are, because code and docs refer to them.
 | 3.1, 3.2 | Model clients (Gemini, Anthropic) with tokens, cost and latency; `PredictionOut` with `btc_context` first; prompts `system`, `freeform`, `structured`, `gate_recheck` | `llm/` |
 | 3.3 | Validator: `btc_context`, entry within 1 % of the live price, target and stop on the right side, horizon in {1, 4, 12, 24, 72, 168} h, confidence 0 to 1 | `predict/validator.py` |
 | 3.4 | Chat calls logged as test trades | `predict log`, `predict show`, `test-trade-scenario` |
-| 3.5 | Experiment runner: one snapshot per coin, every arm, idempotent per date, slot, coin and arm; 20 fixed coins | `experiment run` |
+| 3.5 | Experiment runner: one snapshot per coin, every arm, idempotent per date, slot, coin and arm; 20 fixed coins | `sentinel-experiment run` |
 | 3.6 | Hourly outcome scorer, code only: checks at each horizon, target or stop first, worst move. HOLD is a hit when buying would not have paid | `predict score` |
 | 3.7 | Export for review in a Claude chat, and the review skill | `predict export`, `.claude/skills/review-predictions/` |
-| 5.1 to 5.3 | Daily dataset in S3, features (weekday, ATR %, 7-day return against BTC), plain-Python categorical Naive Bayes, walk-forward report against the base rate and a logistic regression | `nb build-dataset`, `nb train` |
-| 5.4 | Live check and the gate: a BUY or SELL with confidence 0.6 or more that NB contradicts (`p_up` 0.45 or less, 0.55 or more) is asked once more with `gate_recheck.md`; arm L1G | `nb check`, `predict/gate.py` |
+| 5.1 to 5.3 | Daily dataset in S3, features (weekday, ATR %, 7-day return against BTC), plain-Python categorical Naive Bayes, walk-forward report against the base rate and a logistic regression | `sentinel-experiment nb build-dataset`, `nb train` |
+| 5.4 | Live check and the gate: a BUY or SELL with confidence 0.6 or more that NB contradicts (`p_up` 0.45 or less, 0.55 or more) is asked once more with `gate_recheck.md`; arm L1G | `sentinel-experiment nb check`, `predict/gate.py` |
 | 5.5 | Does BTC lead the altcoins? Same day 90 %, next day 49 % (p 0.15): it moves with them, it doesn't lead | `analysis/rq3_btc_leads.py` |
 
 ## 4. Next: Phase 9, the experiment
