@@ -65,7 +65,7 @@ cp ~/sentinel/src/openclaw/workspace/{AGENTS,SOUL,IDENTITY,TOOLS}.md ~/.openclaw
 cp -r ~/sentinel/src/openclaw/workspace/skills ~/.openclaw/workspace/
 ```
 
-The newest tag (`v0.1.13`) is older than `main`: an instance rebuilt from the tag misses these changes, so tag `main` (step 3) before a rebuild.
+A rebuilt instance installs the newest tag, which is older than `main` after changes like these: tag `main` (step 3) before a rebuild.
 
 ## 5. Smoke test
 
