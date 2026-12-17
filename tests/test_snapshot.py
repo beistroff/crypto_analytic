@@ -94,6 +94,11 @@ def test_snapshot_in_hierarchy_order_and_within_budget(trending):
     assert len(_run("SOL", "--format", "telegram").strip().splitlines()) == 5  # nothing missing
 
 
+def test_btc_snapshot_states_its_price_once(trending):
+    lines = _run("BTC", "--format", "telegram").strip().splitlines()
+    assert lines[0].startswith("BTC $") and lines[1].startswith("BTC risk_on: above SMA50")
+
+
 def test_stop_inside_half_a_day_is_noise(trending):
     # Daily candles 10% wide: the daily ATR is about 10, so a stop 2.58 away (1.3 ATR on
     # 4h) is inside half a day's swing.
