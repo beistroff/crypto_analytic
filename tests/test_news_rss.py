@@ -87,6 +87,16 @@ def test_news_alert_one_line_per_event_then_quiet(monkeypatch):
     assert run.invoke(cli, ["news", "alert", "--format", "telegram"]).stdout == "NO_REPLY\n"
 
 
+def test_news_alert_reports_a_source_error_as_json(monkeypatch):
+    def broken():
+        raise SourceError("state table down")
+
+    monkeypatch.setattr(alerts_news, "check", broken)
+    result = CliRunner().invoke(cli, ["news", "alert"])
+    assert result.exit_code == 1
+    assert result.stdout == '{"error":"state table down"}\n'
+
+
 @pytest.mark.live
 def test_live_rss():
     feeds = news_rss.recent()

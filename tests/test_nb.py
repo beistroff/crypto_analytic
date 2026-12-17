@@ -11,7 +11,7 @@ from moto import mock_aws
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import CategoricalNB
 
-from sentinel.cli import cli
+from sentinel.experiment_cli import cli
 from sentinel.nb import check, history, train
 from sentinel.nb import naive_bayes as nb
 from sentinel.predict import runner

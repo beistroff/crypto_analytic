@@ -44,6 +44,7 @@ dev = [
 
 [project.scripts]
 sentinel = "sentinel.cli:cli"
+sentinel-experiment = "sentinel.experiment_cli:cli"
 
 [tool.setuptools.dynamic]
 version = { attr = "sentinel.__version__" }

@@ -1,7 +1,7 @@
 """Experiment runner (plan 3.5): three runs a day in which every arm calls its model on the
 same snapshot of each experiment coin.
 
-An OpenClaw command automation runs ``sentinel experiment run`` at 00:05, 08:05 and 16:05
+An OpenClaw command automation runs ``sentinel-experiment run`` at 00:05, 08:05 and 16:05
 UTC. OpenClaw makes no model call of its own, so every arm gets the same short prompt and
 its tokens are counted exactly. ``experiment.yaml`` names the coins, the horizon and the
 arms. Each coin's snapshot (without NewsAPI's day-old news, which keeps the free plan's

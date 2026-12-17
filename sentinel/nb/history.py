@@ -1,4 +1,4 @@
-"""Market history for Naive Bayes (plan 5.1): ``sentinel nb build-dataset``.
+"""Market history for Naive Bayes (plan 5.1): ``sentinel-experiment nb build-dataset``.
 
 One row per experiment coin (``experiment.yaml``) and finished UTC day over the last
 ``days`` days: the raw features of ``features.raw`` and the next day's return in percent.
@@ -96,7 +96,7 @@ def load(key: str | None = None) -> tuple[str, list[dict[str, float | str]]]:
     if key is None:
         listed = s3.list_objects_v2(Bucket=bucket, Prefix=PREFIX).get("Contents", [])
         if not listed:
-            raise SourceError("no dataset yet: run sentinel nb build-dataset")
+            raise SourceError("no dataset yet: run sentinel-experiment nb build-dataset")
         key = max(item["Key"] for item in listed)
     body = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
     reader = csv.DictReader(io.StringIO(gzip.decompress(body).decode("utf-8")))

@@ -56,7 +56,7 @@ It is important to understand that this repository contains the core, shareable 
 | [`openclaw/`](openclaw/README.md) | The agent's workspace, and how I bootstrap and onboard it on my instance |
 | [`terraform/`](terraform/README.md) | My AWS setup as an example: state bucket, DynamoDB, IAM, EC2 |
 | `ops/` | Backup, share-sync and system report scripts |
-| `experiment.yaml`, `analysis/` | The model comparison and its statistics |
+| `experiment.yaml`, `analysis/` | The finished model comparison (`sentinel-experiment run`) and its statistics, kept as history |
 | `docs/` | The implementation plan and the release steps |
 
 ## Getting started

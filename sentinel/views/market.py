@@ -268,11 +268,12 @@ def snapshot(symbol: str) -> View:
     lines = [head]
     if btc:
         mood = snap.market.fear_greed if snap.market else None
-        lines.append(
-            f"BTC {_usd(btc.price)} {btc.regime}: {_pct_or(btc.chg_24h)} 24h, "
-            f"{_side(btc.above_sma50)} SMA50, {_side(btc.above_sma200)} SMA200"
-            + (f"; F&G {mood}" if mood is not None else "")
-        )
+        gate = f"{_side(btc.above_sma50)} SMA50, {_side(btc.above_sma200)} SMA200"
+        if snap.symbol == "BTC":  # the head line already has its price and change
+            gate = f"BTC {btc.regime}: {gate}"
+        else:
+            gate = f"BTC {_usd(btc.price)} {btc.regime}: {_pct_or(btc.chg_24h)} 24h, {gate}"
+        lines.append(gate + (f"; F&G {mood}" if mood is not None else ""))
     week = snap.levels.d7 if snap.levels else None
     if week:
         lines.append(

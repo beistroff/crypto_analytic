@@ -5,16 +5,18 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import asdict
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sentinel.nb.check import Check
 from sentinel.nb.history import Built
 from sentinel.nb.train import Trained
 from sentinel.portfolio import service
-from sentinel.predict.runner import RunResult
 from sentinel.predict.scorer import MIN_GAIN_PCT, ScoreResult
 from sentinel.store.sim import Prediction
 from sentinel.views.common import View, _lines, _num
+
+if TYPE_CHECKING:  # the runner imports every model SDK, which only the experiment CLI needs
+    from sentinel.predict.runner import RunResult
 
 
 def _prediction(pred: Prediction) -> dict[str, Any]:

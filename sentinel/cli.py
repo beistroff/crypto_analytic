@@ -22,16 +22,26 @@ from sentinel.alerts import watch as alerts_watch
 from sentinel.alerts.watch import WatchError
 from sentinel.config import get_settings
 from sentinel.data import SourceError
-from sentinel.nb import check, history, train
 from sentinel.portfolio import paper as paper_book
 from sentinel.portfolio import service
 from sentinel.portfolio.paper import PaperError
 from sentinel.portfolio.service import JournalError
-from sentinel.predict import journal, runner, scorer
+from sentinel.predict import journal, scorer
 from sentinel.predict.journal import PredictError
 from sentinel.store.real import VersionConflict
 
-FORMAT = click.option("--format", "fmt", type=click.Choice(["json", "telegram"]), default="json")
+FORMAT = click.option(
+    "--format",
+    "fmt",
+    type=click.Choice(["json", "telegram"]),
+    default="json",
+    help="json for the agent, telegram for a short text.",
+)
+
+
+def _symbols(ctx: click.Context, param: click.Parameter, value: str) -> list[str]:
+    """A comma-separated option to a list of tickers: trimmed, upper case, no empty ones."""
+    return [s.strip().upper() for s in value.split(",") if s.strip()]
 
 
 class _Amount(click.ParamType):
@@ -85,7 +95,7 @@ def _source_errors(command: Callable[..., Any]) -> Callable[..., Any]:
     return wrapper
 
 
-@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+@click.group(context_settings={"help_option_names": ["-h", "--help"], "show_default": True})
 @click.version_option(__version__, prog_name="sentinel")
 def cli() -> None:
     """Crypto Sentinel: market data, trade journal and predictions."""
@@ -111,7 +121,7 @@ def config_show() -> None:
     default=0,
     help="Keep retrying transient failures for up to this many seconds.",
 )
-@click.option("--format", "fmt", type=click.Choice(["json", "telegram"]), default="json")
+@FORMAT
 @click.pass_context
 def health_cmd(ctx: click.Context, wait_s: float, fmt: str) -> None:
     """Check keys, DynamoDB, S3 and the market and model APIs; exit 1 if not ready."""
@@ -130,27 +140,38 @@ def market() -> None:
 
 
 @market.command("overview")
-@click.option("--symbol", "symbols", default="BTC", help="Comma-separated, e.g. BTC,SOL.")
+@click.option(
+    "--symbol", "symbols", default="BTC", callback=_symbols, help="Comma-separated, e.g. BTC,SOL."
+)
 @FORMAT
 @_source_errors
-def market_overview(symbols: str, fmt: str) -> None:
+def market_overview(symbols: list[str], fmt: str) -> None:
     """Market context (Fear & Greed, BTC dominance, market cap, stablecoins) and quotes."""
-    _emit(views.overview([s for s in symbols.split(",") if s.strip()]), fmt)
+    _emit(views.overview(symbols), fmt)
 
 
 @market.command("scan")
-@click.option("--limit", type=click.IntRange(1, 100), default=50)
-@click.option("--symbol", "symbols", default="", help="Extra coins, e.g. DOT,ADA.")
+@click.option("--limit", type=click.IntRange(1, 100), default=50, help="Top coins to list.")
+@click.option(
+    "--symbol",
+    "symbols",
+    default="",
+    show_default=False,
+    callback=_symbols,
+    help="Extra coins, e.g. DOT,ADA.",
+)
 @FORMAT
 @_source_errors
-def market_scan(limit: int, symbols: str, fmt: str) -> None:
+def market_scan(limit: int, symbols: list[str], fmt: str) -> None:
     """One row of computed signals per top coin (RSI, averages, strength against BTC,
     7-day range, funding), BTC's regime first; --symbol adds coins outside the top N."""
-    _emit(views.scan(limit, [s.strip().upper() for s in symbols.split(",") if s.strip()]), fmt)
+    _emit(views.scan(limit, symbols), fmt)
 
 
 @market.command("brief")
-@click.option("--limit", type=click.IntRange(1, 100), default=30)
+@click.option(
+    "--limit", type=click.IntRange(1, 100), default=30, help="Top coins to rank by 24 h change."
+)
 @FORMAT
 @_source_errors
 def market_brief(limit: int, fmt: str) -> None:
@@ -161,7 +182,13 @@ def market_brief(limit: int, fmt: str) -> None:
 
 @market.command("candles")
 @click.argument("symbol")
-@click.option("--tf", "timeframe", type=click.Choice(["1w", "1d", "4h", "1h", "15m"]), default="1w")
+@click.option(
+    "--tf",
+    "timeframe",
+    type=click.Choice(["1w", "1d", "4h", "1h", "15m"]),
+    default="1w",
+    help="Candle size.",
+)
 @click.option("--limit", type=click.IntRange(2, 300), default=104, help="Candles, newest last.")
 @FORMAT
 @_source_errors
@@ -177,7 +204,12 @@ def market_candles(symbol: str, timeframe: str, limit: int, fmt: str) -> None:
 @_source_errors
 def snapshot_cmd(symbol: str, fmt: str) -> None:
     """Computed signals for one coin, BTC first: regime, market, macro, news, flow,
-    technicals, range levels and strength against BTC."""
+    technicals, range levels and strength against BTC.
+
+    \b
+    Example:
+      sentinel snapshot SOL --format telegram
+    """
     _emit(views.snapshot(symbol), fmt)
 
 
@@ -188,7 +220,7 @@ def news() -> None:
 
 @news.command("long")
 @click.argument("symbol")
-@click.option("--limit", type=click.IntRange(1, 10), default=3)
+@click.option("--limit", type=click.IntRange(1, 10), default=3, help="Headlines to show.")
 @FORMAT
 @_source_errors
 def news_long(symbol: str, limit: int, fmt: str) -> None:
@@ -197,16 +229,18 @@ def news_long(symbol: str, limit: int, fmt: str) -> None:
 
 
 @news.command("world")
-@click.option("--limit", type=click.IntRange(1, 10), default=5)
+@click.option("--limit", type=click.IntRange(1, 10), default=5, help="Headlines to show.")
 @FORMAT
 @_source_errors
 def news_world(limit: int, fmt: str) -> None:
-    """World news of 3 days that moves markets (rates, policy, bans, war, AI), most read first."""
+    """World news of 3 days that moves markets (rates, policy, bans, major events, AI),
+    most read first."""
     _emit(views.world_news(limit), fmt)
 
 
 @news.command("alert")
 @FORMAT
+@_source_errors
 def news_alert(fmt: str) -> None:
     """Major market-moving headlines from the crypto feeds, each once, or NO_REPLY (an
     OpenClaw automation runs this every 30 minutes and delivers what it prints)."""
@@ -229,7 +263,7 @@ def watch() -> None:
     help="Candle for close triggers (default 1d, a UTC day).",
 )
 @click.option("--stop", type=_Amount(), help="Where the idea is wrong.")
-@click.option("--target", type=_Amount())
+@click.option("--target", type=_Amount(), help="Where you take profit.")
 @click.option("--note", help="Why, in a few words.")
 @FORMAT
 @_source_errors
@@ -243,7 +277,12 @@ def watch_add(
     note: str | None,
     fmt: str,
 ) -> None:
-    """Watch a level; your Telegram gets one alert when it is reached."""
+    """Watch a level; your Telegram gets one alert when it is reached.
+
+    \b
+    Example:
+      sentinel watch add SOL --trigger close_below --level 140 --tf 4h
+    """
     added, price = alerts_watch.add(
         symbol, trigger, level, timeframe, stop=stop, target=target, note=note
     )
@@ -283,13 +322,18 @@ def predict() -> None:
 
 @predict.command("log")
 @click.option("--json", "raw", required=True, help="The call as PredictionOut JSON.")
-@click.option("--symbol", required=True)
+@click.option("--symbol", required=True, help="Ticker, e.g. SOL.")
 @click.option("--model", required=True, help="The chat model that made the call.")
 @click.option("--source", type=click.Choice(["chat"]), default="chat")
 @FORMAT
 @_source_errors
 def predict_log(raw: str, symbol: str, model: str, source: str, fmt: str) -> None:
-    """Check a call and store it with the market it was made in."""
+    """Check a call and store it with the market it was made in.
+
+    \b
+    Example:
+      sentinel predict log --symbol SOL --model deepseek --json '{"action": "BUY", ...}'
+    """
     _emit(views.prediction_logged(journal.log(symbol, raw, model, source)), fmt)
 
 
@@ -312,59 +356,12 @@ def predict_score(fmt: str) -> None:
 
 
 @predict.command("export")
-@click.option("--days", type=click.IntRange(1, 90), default=14)
+@click.option("--days", type=click.IntRange(1, 90), default=14, help="Days back.")
 @FORMAT
 @_source_errors
 def predict_export(days: int, fmt: str) -> None:
     """The calls of the last days with their results and hit rates, for a review."""
     _emit(views.predictions_exported(journal.export(days), days), fmt)
-
-
-@cli.group()
-def experiment() -> None:
-    """The model comparison: every arm calls the same snapshots (experiment.yaml)."""
-
-
-@experiment.command("run")
-@click.option("--slot", type=click.Choice(runner.SLOTS), help="Default: the current UTC slot.")
-@FORMAT
-@_source_errors
-def experiment_run(slot: str | None, fmt: str) -> None:
-    """One run: a snapshot per coin, a call per arm (an OpenClaw automation runs this at
-    00:05, 08:05 and 16:05 UTC and sends this line to Telegram)."""
-    _emit(views.experiment_ran(runner.run(slot)), fmt)
-
-
-@cli.group()
-def nb() -> None:
-    """Naive Bayes: a second opinion from market history, never the source of truth."""
-
-
-@nb.command("build-dataset")
-@click.option("--days", type=click.IntRange(400, 1500), default=1095)
-@FORMAT
-@_source_errors
-def nb_build_dataset(days: int, fmt: str) -> None:
-    """Daily features and next-day returns of the experiment coins, stored in S3."""
-    _emit(views.dataset_built(history.build(days, runner.load().coins)), fmt)
-
-
-@nb.command("train")
-@click.option("--dataset", "key", help="S3 key of a dataset (default: the newest).")
-@FORMAT
-@_source_errors
-def nb_train(key: str | None, fmt: str) -> None:
-    """Walk-forward report, then the model on every day of the dataset, stored in S3."""
-    _emit(views.model_trained(train.train(key)), fmt)
-
-
-@nb.command("check")
-@click.argument("symbol")
-@FORMAT
-@_source_errors
-def nb_check(symbol: str, fmt: str) -> None:
-    """P(next day up) for a coin from the stored model, and the features behind it."""
-    _emit(views.nb_checked(check.check(symbol)), fmt)
 
 
 @cli.group()
@@ -375,7 +372,7 @@ def trade() -> None:
 @trade.command("add")
 @click.option("--side", type=click.Choice(["buy", "sell"], case_sensitive=False), required=True)
 @click.option("--symbol", required=True, help="Ticker, e.g. SOL.")
-@click.option("--qty", type=_Amount(), required=True)
+@click.option("--qty", type=_Amount(), required=True, help="Coins traded.")
 @click.option("--price", type=_Amount(), required=True, help="Price per coin in USDT.")
 @click.option("--fee", type=_Amount(allow_zero=True), default=Decimal(0), help="Fee in USDT.")
 @click.option("--venue", help="Where it was traded.")
@@ -439,7 +436,12 @@ def paper_start(book: str, usdt: float, fmt: str) -> None:
 @FORMAT
 @_source_errors
 def paper_buy(symbol: str, book: str, usdt: float, note: str, fmt: str) -> None:
-    """Buy a top 50 coin at the exchange price, 0.1 % fee."""
+    """Buy a top 50 coin at the exchange price, 0.1 % fee.
+
+    \b
+    Example:
+      sentinel paper buy SOL --book deepseek --usdt 100 --note "dip at support"
+    """
     _emit(views.paper_traded(paper_book.buy(book, symbol, usdt, note)), fmt)
 
 
@@ -471,7 +473,7 @@ def paper_status(book: str, fmt: str) -> None:
 
 @paper.command("report")
 @BOOK
-@click.option("--days", type=click.IntRange(1, 365), default=7)
+@click.option("--days", type=click.IntRange(1, 365), default=7, help="Days back.")
 @FORMAT
 @_source_errors
 def paper_report(book: str, days: int, fmt: str) -> None:

@@ -24,8 +24,8 @@ FETCH_FACTOR = 4
 MAX_PAGE_SIZE = 20
 COIN_DAYS = 14
 WORLD_DAYS = 3
-# Titles only: rates, inflation, recession, trade, US policy, bans, war and AI, in stories
-# about markets.
+# Titles only: rates, inflation, recession, trade, US policy, bans, major world events and AI,
+# in stories about markets.
 WORLD_QUERY = (
     '("Federal Reserve" OR Fed OR "interest rates" OR inflation OR recession OR tariffs '
     'OR SEC OR regulation OR ban OR sanctions OR war OR "artificial intelligence" OR AI) '
@@ -99,10 +99,11 @@ def coin_names(ticker: str) -> tuple[str, ...]:
 
 
 def names_coin(title: str, ticker: str, names: tuple[str, ...]) -> bool:
-    """Does the title name the coin? The ticker counts only in capitals ("SOL", not "sol")."""
+    """Does the title name the coin? The ticker and the names count only as written ("SOL",
+    "Sky"), so a plain word ("sky-high") is not a coin."""
     if re.search(rf"\b{re.escape(ticker)}\b", title):
         return True
-    return any(re.search(rf"\b{re.escape(name)}\b", title, re.IGNORECASE) for name in names)
+    return any(re.search(rf"\b{re.escape(name)}\b", title) for name in names)
 
 
 def _headline(article: dict) -> Headline:
