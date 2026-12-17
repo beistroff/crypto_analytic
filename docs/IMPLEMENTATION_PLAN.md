@@ -15,7 +15,7 @@ Core first, then the experiment, the rest later (see 0.2). One roadmap step is o
 | Claude API | An Anthropic API key with prepaid credit, a $5 monthly spend limit and no auto-reload. No background model jobs (memory dreaming, skill workshop) run on it. |
 | Data access | `sentinel` commands return compact JSON. The agent never holds an API key: keys stay in SSM and are read by `sentinel` itself. |
 | Data store | DynamoDB: `sentinel-real` (real trades) and `sentinel-sim` (predictions, snapshots, outcomes), both with deletion protection and no paid backup, provisioned inside the free tier. The workspace is backed up to S3 daily (OpenClaw command automation, lifecycle rule on `backups/`); the experiment data is exported to S3 once at the end of the run. |
-| Scheduled jobs | OpenClaw command automations with no model call: watch check (15 min), prediction scorer (hourly), backup (daily), experiment runs (00:05, 08:05, 16:05 UTC, from the freeze). One agent automation: the daily market brief (07:00 UTC). |
+| Scheduled jobs | OpenClaw command automations with no model call: watch check (15 min), prediction scorer (hourly), backup (daily), experiment runs (00:05, 08:05, 16:05 UTC; ended on 20 Nov). One agent automation: the daily market brief (07:00 UTC). |
 | Naive Bayes | A sanity check and a gate, never the source of truth. The validator runs first. |
 | Replies | Compact by default (rules in `openclaw/workspace/AGENTS.md`); longer when the user asks why or for details. |
 | Real money | No automated trading. Experiment calls are simulated; real trades are journaled but are not experiment results. |
@@ -40,8 +40,9 @@ Each step is one PR. A PR that touches DynamoDB or the instance merges only afte
 | 10 | Core | Prediction journal: 3.3, 3.4, 3.6, 3.7 | Done |
 | 11 | Experiment | 3.1 clients, 3.2 prompts, 3.5 runner | Done |
 | 12 | Experiment | Phase 5 Naive Bayes, graded by the same scorer | Done |
-| 13 | Experiment | Phase 9: new arms (DeepSeek, GPT), freeze, 10-day run, analysis | Next |
-| - | Later | Section 5 | |
+| 13 | Experiment | Phase 9: new arms (DeepSeek, GPT), freeze, 10-day run, analysis | Done |
+| 14 | Cleanup | Remove what nothing uses, one error type, views split by command group, CLI polish, start-up time, docs | Done |
+| - | Next | Section 5 | |
 
 ## 1. Repository layout
 
@@ -104,7 +105,7 @@ Task numbers stay as they are, because code and docs refer to them.
 | 5.4 | Live check and the gate: a BUY or SELL with confidence 0.6 or more that NB contradicts (`p_up` 0.45 or less, 0.55 or more) is asked once more with `gate_recheck.md`; arm L1G | `sentinel-experiment nb check`, `predict/gate.py` |
 | 5.5 | Does BTC lead the altcoins? Same day 90 %, next day 49 % (p 0.15): it moves with them, it doesn't lead | `analysis/rq3_btc_leads.py` |
 
-## 4. Next: Phase 9, the experiment
+## 4. Done: Phase 9, the experiment (ended 20 Nov; the code, `experiment.yaml` and `analysis/` stay as history)
 
 ### 9.0 New arms (one PR each, before the freeze)
 - [x] DeepSeek: a client for `deepseek-flash` (V4.1 Flash) with thinking off, key `/sentinel/deepseek_api_key`, all 20 coins (arm D1).
@@ -115,7 +116,7 @@ Task numbers stay as they are, because code and docs refer to them.
 - [x] `experiment.yaml` with arms, coins, horizon, exact model ids, validator and gate thresholds, NB model version, prompt hashes and `end_date` 2026-11-19 (extended to 2026-11-20 on 14 Nov, so the last run is 16:05 UTC on 19 Nov): a run from 9 Nov, with an interim report on day 7. The automation's runs on 7 and 8 Nov are a warm-up, left out of the analysis. Git tag `experiment-v1`. Only then add the runner automation (`openclaw/README.md` step 16); before that, runs are by hand.
 - [x] Model versions noted where the API gives only an alias (`deepseek-flash` is V4.1-Flash-1017 on DeepSeek's pricing page, 7 Nov), and checked again at the end of the run.
 - [x] Each coin checked with `sentinel snapshot`: `missing` empty (7 Nov).
-- [ ] No NB retraining and no prompt changes during the run.
+- [x] No NB retraining and no prompt changes during the run.
 
 | Arm | Model | Prompt | Note |
 | --- | --- | --- | --- |
@@ -133,12 +134,20 @@ Task numbers stay as they are, because code and docs refer to them.
 20 coins × 3 runs = 60 calls a day per full arm. Final arms are chosen at the freeze to fit the $5 Anthropic limit and the free quotas.
 
 ### 9.2 Run
-- [ ] A daily look at the run results (each run's line in Telegram), missing data and 429 errors; an interim report on day 7 (15 Nov). The frozen config never changes mid-run: incidents go to `project_notes.md`.
+- [x] A daily look at the run results (each run's line in Telegram), missing data and 429 errors; an interim report on day 7 (15 Nov). The frozen config never changes mid-run: incidents go to `project_notes.md`.
 
 ### 9.3 Analysis (`analysis/`)
-- [ ] Wilson intervals and a binomial test against 50 %; McNemar for paired arms (L1 vs H1, L1 vs L1G, L0 vs L1; F1 vs S1, L1 and H1 on F1's coins); Cochran's Q across L0, L1, L1G with Holm correction; Brier score with a reliability diagram; Wilcoxon and a day-block bootstrap on simulated returns; a cost table per arm (tokens, USD, latency).
+- [x] Wilson intervals and a binomial test against 50 %; McNemar for paired arms (L1 vs H1, L1 vs L1G, L0 vs L1; F1 vs S1, L1 and H1 on F1's coins); Cochran's Q across L0, L1, L1G with Holm correction; Brier score with a reliability diagram; Wilcoxon and a day-block bootstrap on simulated returns; a cost table per arm (tokens, USD, latency).
 
-## 5. Later
+## 5. Next: cleanup, then the repo split
+
+Cleanup is done: unused code removed, one error type, `views/` split by command group, CLI help, and a fast start (the experiment commands moved to `sentinel-experiment`). Next, one small PR each:
+
+1. **The CLI in its own repo**, as a fresh import; this repo installs a pinned version. The experiment runner reads `experiment.yaml` from the repo root, `bootstrap.sh` installs from this repo and this file describes one repo, so all three change with it.
+2. **Runs without AWS:** keys from the keychain, the environment or SSM, a local journal and files.
+3. **A subagent repo:** skills, the analyst agent and the OpenClaw hints.
+
+### Ideas, not scheduled
 
 - **Journal:** lessons in DynamoDB with `lesson add|list` (1.6, 1.7); until then they stay in `memory/lessons_learned.md`.
 - **Data:** GDELT market tone (2.4); a whale proxy and a volume-spike watch (2.5); spot ETF flows once a free documented source exists, `snapshot --save` (2.6); a CMC pass-through with an endpoint allowlist and a credit budget (2.7).

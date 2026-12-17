@@ -47,6 +47,26 @@ git -C ~/sentinel/src describe --tags
 
 If the PR changed `openclaw/workspace/` files, copy them into `~/.openclaw/workspace/` and send `/new` in Telegram. Copy only the changed files: `USER.md` and `memory/` stay as they are on the instance.
 
+### Update the instance from `main` between releases (no tag)
+
+For a merged change that is not released yet. Connect as in step 4, then:
+
+```bash
+git -C ~/sentinel/src fetch --depth 1 origin main
+git -C ~/sentinel/src checkout FETCH_HEAD
+~/sentinel/venv/bin/pip install --quiet -c ~/sentinel/src/constraints.txt -e ~/sentinel/src[ec2]
+git -C ~/sentinel/src log --oneline -1
+```
+
+Check that the printed commit is the merge you expect. Only if the change touched `openclaw/workspace/` files, copy them (never over `USER.md` or `memory/`) and send `/new` in Telegram:
+
+```bash
+cp ~/sentinel/src/openclaw/workspace/{AGENTS,SOUL,IDENTITY,TOOLS}.md ~/.openclaw/workspace/
+cp -r ~/sentinel/src/openclaw/workspace/skills ~/.openclaw/workspace/
+```
+
+The newest tag (`v0.1.13`) is older than `main`: an instance rebuilt from the tag misses these changes, so tag `main` (step 3) before a rebuild.
+
 ## 5. Smoke test
 
 ```bash
