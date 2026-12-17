@@ -23,7 +23,7 @@ Core first, then the experiment, the rest later (see 0.2). One roadmap step is o
 
 ### 0.2 Roadmap
 
-Each step is one PR. A PR that touches DynamoDB or the instance merges only after its manual test cases pass (kept locally, outside git). After a step merges: tag a release, update the instance to the tag, smoke test (`sentinel health`, one snapshot, one scan, one Telegram question).
+Each step is one PR. A PR that touches DynamoDB or the instance merges only after its manual test cases pass (kept locally, outside git). After a step merges: make a release (`docs/RELEASING.md`), update the instance to the tag, smoke test (`sentinel health`, one snapshot, one scan, one Telegram question).
 
 | Step | Track | Task | Status |
 | --- | --- | --- | --- |
