@@ -58,6 +58,11 @@ def test_renamed_coin_keeps_both_names(apis, monkeypatch):
     assert newsapi.coin_names("GRAM") == ("Gram", "Toncoin")
 
 
+def test_a_plain_word_is_not_a_coin_name():
+    assert newsapi.names_coin("Sky upgrade ships", "SKY", ("Sky",))
+    assert not newsapi.names_coin("Stocks hit sky-high levels", "SKY", ("Sky",))
+
+
 def test_coin_names_without_cmc_fall_back_to_config(apis):
     apis.cmc.routes["/v1/cryptocurrency/listings/latest"] = (500, {})
     assert (newsapi.coin_names("SOL"), newsapi.coin_names("BTC")) == ((), ("Bitcoin",))

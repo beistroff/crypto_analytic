@@ -99,10 +99,11 @@ def coin_names(ticker: str) -> tuple[str, ...]:
 
 
 def names_coin(title: str, ticker: str, names: tuple[str, ...]) -> bool:
-    """Does the title name the coin? The ticker counts only in capitals ("SOL", not "sol")."""
+    """Does the title name the coin? The ticker and the names count only as written ("SOL",
+    "Sky"), so a plain word ("sky-high") is not a coin."""
     if re.search(rf"\b{re.escape(ticker)}\b", title):
         return True
-    return any(re.search(rf"\b{re.escape(name)}\b", title, re.IGNORECASE) for name in names)
+    return any(re.search(rf"\b{re.escape(name)}\b", title) for name in names)
 
 
 def _headline(article: dict) -> Headline:
