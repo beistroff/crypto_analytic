@@ -35,7 +35,7 @@ FORMAT = click.option(
     "fmt",
     type=click.Choice(["json", "telegram"]),
     default="json",
-    help="json (compact, for the agent) or telegram (5 lines or fewer), e.g. --format telegram.",
+    help="json for the agent, telegram for a short text.",
 )
 
 
@@ -95,7 +95,7 @@ def _source_errors(command: Callable[..., Any]) -> Callable[..., Any]:
     return wrapper
 
 
-@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+@click.group(context_settings={"help_option_names": ["-h", "--help"], "show_default": True})
 @click.version_option(__version__, prog_name="sentinel")
 def cli() -> None:
     """Crypto Sentinel: market data, trade journal and predictions."""
@@ -119,7 +119,7 @@ def config_show() -> None:
     "wait_s",
     type=click.FloatRange(min=0),
     default=0,
-    help="Keep retrying transient failures for up to this many seconds, e.g. --wait 60.",
+    help="Keep retrying transient failures for up to this many seconds.",
 )
 @FORMAT
 @click.pass_context
@@ -141,11 +141,7 @@ def market() -> None:
 
 @market.command("overview")
 @click.option(
-    "--symbol",
-    "symbols",
-    default="BTC",
-    callback=_symbols,
-    help="Comma-separated coins to quote, e.g. --symbol BTC,SOL.",
+    "--symbol", "symbols", default="BTC", callback=_symbols, help="Comma-separated, e.g. BTC,SOL."
 )
 @FORMAT
 @_source_errors
@@ -155,18 +151,14 @@ def market_overview(symbols: list[str], fmt: str) -> None:
 
 
 @market.command("scan")
-@click.option(
-    "--limit",
-    type=click.IntRange(1, 100),
-    default=50,
-    help="How many top coins to list, 1 to 100, e.g. --limit 20.",
-)
+@click.option("--limit", type=click.IntRange(1, 100), default=50, help="Top coins to list.")
 @click.option(
     "--symbol",
     "symbols",
     default="",
+    show_default=False,
     callback=_symbols,
-    help="Extra coins outside the top N, comma-separated, e.g. --symbol DOT,ADA.",
+    help="Extra coins, e.g. DOT,ADA.",
 )
 @FORMAT
 @_source_errors
@@ -178,10 +170,7 @@ def market_scan(limit: int, symbols: list[str], fmt: str) -> None:
 
 @market.command("brief")
 @click.option(
-    "--limit",
-    type=click.IntRange(1, 100),
-    default=30,
-    help="How many top coins to rank by 24 h change, 1 to 100, e.g. --limit 10.",
+    "--limit", type=click.IntRange(1, 100), default=30, help="Top coins to rank by 24 h change."
 )
 @FORMAT
 @_source_errors
@@ -198,14 +187,9 @@ def market_brief(limit: int, fmt: str) -> None:
     "timeframe",
     type=click.Choice(["1w", "1d", "4h", "1h", "15m"]),
     default="1w",
-    help="Candle size, e.g. --tf 4h.",
+    help="Candle size.",
 )
-@click.option(
-    "--limit",
-    type=click.IntRange(2, 300),
-    default=104,
-    help="Candles to return, 2 to 300, newest last, e.g. --limit 50.",
-)
+@click.option("--limit", type=click.IntRange(2, 300), default=104, help="Candles, newest last.")
 @FORMAT
 @_source_errors
 def market_candles(symbol: str, timeframe: str, limit: int, fmt: str) -> None:
@@ -220,7 +204,12 @@ def market_candles(symbol: str, timeframe: str, limit: int, fmt: str) -> None:
 @_source_errors
 def snapshot_cmd(symbol: str, fmt: str) -> None:
     """Computed signals for one coin, BTC first: regime, market, macro, news, flow,
-    technicals, range levels and strength against BTC."""
+    technicals, range levels and strength against BTC.
+
+    \b
+    Example:
+      sentinel snapshot SOL --format telegram
+    """
     _emit(views.snapshot(symbol), fmt)
 
 
@@ -231,12 +220,7 @@ def news() -> None:
 
 @news.command("long")
 @click.argument("symbol")
-@click.option(
-    "--limit",
-    type=click.IntRange(1, 10),
-    default=3,
-    help="How many headlines, 1 to 10, e.g. --limit 5.",
-)
+@click.option("--limit", type=click.IntRange(1, 10), default=3, help="Headlines to show.")
 @FORMAT
 @_source_errors
 def news_long(symbol: str, limit: int, fmt: str) -> None:
@@ -245,12 +229,7 @@ def news_long(symbol: str, limit: int, fmt: str) -> None:
 
 
 @news.command("world")
-@click.option(
-    "--limit",
-    type=click.IntRange(1, 10),
-    default=5,
-    help="How many headlines, 1 to 10, e.g. --limit 3.",
-)
+@click.option("--limit", type=click.IntRange(1, 10), default=5, help="Headlines to show.")
 @FORMAT
 @_source_errors
 def news_world(limit: int, fmt: str) -> None:
@@ -275,26 +254,17 @@ def watch() -> None:
 
 @watch.command("add")
 @click.argument("symbol")
-@click.option(
-    "--trigger",
-    type=click.Choice(alerts_watch.TRIGGERS),
-    required=True,
-    help="When to alert, e.g. --trigger close_below.",
-)
-@click.option("--level", type=_Amount(), required=True, help="Price in USDT, e.g. --level 95000.")
+@click.option("--trigger", type=click.Choice(alerts_watch.TRIGGERS), required=True)
+@click.option("--level", type=_Amount(), required=True, help="Price in USDT.")
 @click.option(
     "--tf",
     "timeframe",
     type=click.Choice(alerts_watch.CLOSE_TIMEFRAMES),
-    help="Candle for close triggers (default 1d, a UTC day), e.g. --tf 4h.",
+    help="Candle for close triggers (default 1d, a UTC day).",
 )
-@click.option(
-    "--stop", type=_Amount(), help="Price in USDT where the idea is wrong, e.g. --stop 90000."
-)
-@click.option(
-    "--target", type=_Amount(), help="Price in USDT where you take profit, e.g. --target 105000."
-)
-@click.option("--note", help='Why, in a few words, e.g. --note "weekly support".')
+@click.option("--stop", type=_Amount(), help="Where the idea is wrong.")
+@click.option("--target", type=_Amount(), help="Where you take profit.")
+@click.option("--note", help="Why, in a few words.")
 @FORMAT
 @_source_errors
 def watch_add(
@@ -307,7 +277,12 @@ def watch_add(
     note: str | None,
     fmt: str,
 ) -> None:
-    """Watch a level; your Telegram gets one alert when it is reached."""
+    """Watch a level; your Telegram gets one alert when it is reached.
+
+    \b
+    Example:
+      sentinel watch add SOL --trigger close_below --level 140 --tf 4h
+    """
     added, price = alerts_watch.add(
         symbol, trigger, level, timeframe, stop=stop, target=target, note=note
     )
@@ -346,26 +321,19 @@ def predict() -> None:
 
 
 @predict.command("log")
-@click.option(
-    "--json",
-    "raw",
-    required=True,
-    help='The call as PredictionOut JSON, e.g. --json \'{"action": "BUY", ...}\'.',
-)
-@click.option("--symbol", required=True, help="Ticker of the coin, e.g. --symbol SOL.")
-@click.option(
-    "--model", required=True, help="The chat model that made the call, e.g. --model deepseek."
-)
-@click.option(
-    "--source",
-    type=click.Choice(["chat"]),
-    default="chat",
-    help="Where the call came from; only chat for now, e.g. --source chat.",
-)
+@click.option("--json", "raw", required=True, help="The call as PredictionOut JSON.")
+@click.option("--symbol", required=True, help="Ticker, e.g. SOL.")
+@click.option("--model", required=True, help="The chat model that made the call.")
+@click.option("--source", type=click.Choice(["chat"]), default="chat")
 @FORMAT
 @_source_errors
 def predict_log(raw: str, symbol: str, model: str, source: str, fmt: str) -> None:
-    """Check a call and store it with the market it was made in."""
+    """Check a call and store it with the market it was made in.
+
+    \b
+    Example:
+      sentinel predict log --symbol SOL --model deepseek --json '{"action": "BUY", ...}'
+    """
     _emit(views.prediction_logged(journal.log(symbol, raw, model, source)), fmt)
 
 
@@ -388,12 +356,7 @@ def predict_score(fmt: str) -> None:
 
 
 @predict.command("export")
-@click.option(
-    "--days",
-    type=click.IntRange(1, 90),
-    default=14,
-    help="How many days back, 1 to 90, e.g. --days 7.",
-)
+@click.option("--days", type=click.IntRange(1, 90), default=14, help="Days back.")
 @FORMAT
 @_source_errors
 def predict_export(days: int, fmt: str) -> None:
@@ -407,25 +370,13 @@ def trade() -> None:
 
 
 @trade.command("add")
-@click.option(
-    "--side",
-    type=click.Choice(["buy", "sell"], case_sensitive=False),
-    required=True,
-    help="buy or sell, e.g. --side buy.",
-)
-@click.option("--symbol", required=True, help="Ticker of the coin, e.g. --symbol SOL.")
-@click.option("--qty", type=_Amount(), required=True, help="Coins traded, e.g. --qty 1.5.")
-@click.option(
-    "--price", type=_Amount(), required=True, help="Price per coin in USDT, e.g. --price 142.3."
-)
-@click.option(
-    "--fee",
-    type=_Amount(allow_zero=True),
-    default=Decimal(0),
-    help="Fee in USDT, e.g. --fee 0.21.",
-)
-@click.option("--venue", help="Where it was traded, e.g. --venue OKX.")
-@click.option("--note", help='Why, in a few words, e.g. --note "weekly support".')
+@click.option("--side", type=click.Choice(["buy", "sell"], case_sensitive=False), required=True)
+@click.option("--symbol", required=True, help="Ticker, e.g. SOL.")
+@click.option("--qty", type=_Amount(), required=True, help="Coins traded.")
+@click.option("--price", type=_Amount(), required=True, help="Price per coin in USDT.")
+@click.option("--fee", type=_Amount(allow_zero=True), default=Decimal(0), help="Fee in USDT.")
+@click.option("--venue", help="Where it was traded.")
+@click.option("--note", help="Why, in a few words.")
 @FORMAT
 @_source_errors
 def trade_add(
@@ -461,18 +412,13 @@ def paper() -> None:
     """Paper portfolios: simulated money for a model, one book each; never the real journal."""
 
 
-BOOK = click.option("--book", required=True, help="The paper book, e.g. --book deepseek.")
-NOTE = click.option("--note", required=True, help='Why, in one line, e.g. --note "dip at support".')
+BOOK = click.option("--book", required=True, help="The paper book, e.g. deepseek.")
+NOTE = click.option("--note", required=True, help="Why, in one line.")
 
 
 @paper.command("start")
 @BOOK
-@click.option(
-    "--usdt",
-    type=click.FloatRange(min=1),
-    default=2000.0,
-    help="Starting cash in USDT, e.g. --usdt 2000.",
-)
+@click.option("--usdt", type=click.FloatRange(min=1), default=2000.0, help="Starting cash.")
 @FORMAT
 @_source_errors
 def paper_start(book: str, usdt: float, fmt: str) -> None:
@@ -484,16 +430,18 @@ def paper_start(book: str, usdt: float, fmt: str) -> None:
 @click.argument("symbol")
 @BOOK
 @click.option(
-    "--usdt",
-    type=click.FloatRange(min=1),
-    required=True,
-    help="Cash to spend, fee included, e.g. --usdt 200.",
+    "--usdt", type=click.FloatRange(min=1), required=True, help="Cash to spend, fee included."
 )
 @NOTE
 @FORMAT
 @_source_errors
 def paper_buy(symbol: str, book: str, usdt: float, note: str, fmt: str) -> None:
-    """Buy a top 50 coin at the exchange price, 0.1 % fee."""
+    """Buy a top 50 coin at the exchange price, 0.1 % fee.
+
+    \b
+    Example:
+      sentinel paper buy SOL --book deepseek --usdt 100 --note "dip at support"
+    """
     _emit(views.paper_traded(paper_book.buy(book, symbol, usdt, note)), fmt)
 
 
@@ -504,7 +452,7 @@ def paper_buy(symbol: str, book: str, usdt: float, note: str, fmt: str) -> None:
     "--pct",
     type=click.FloatRange(0, 100, min_open=True),
     default=100.0,
-    help="Share of the position to sell, 0 to 100 (default 100), e.g. --pct 50.",
+    help="Share of the position.",
 )
 @NOTE
 @FORMAT
@@ -525,12 +473,7 @@ def paper_status(book: str, fmt: str) -> None:
 
 @paper.command("report")
 @BOOK
-@click.option(
-    "--days",
-    type=click.IntRange(1, 365),
-    default=7,
-    help="How many days back, 1 to 365, e.g. --days 30.",
-)
+@click.option("--days", type=click.IntRange(1, 365), default=7, help="Days back.")
 @FORMAT
 @_source_errors
 def paper_report(book: str, days: int, fmt: str) -> None:
@@ -540,15 +483,8 @@ def paper_report(book: str, days: int, fmt: str) -> None:
 
 
 @portfolio.command("baseline")
-@click.option(
-    "--usdt",
-    type=_Amount(allow_zero=True),
-    required=True,
-    help="Starting cash in USDT, e.g. --usdt 5000.",
-)
-@click.option(
-    "--replace", is_flag=True, help="Overwrite a starting cash already set, e.g. --replace."
-)
+@click.option("--usdt", type=_Amount(allow_zero=True), required=True, help="Starting cash.")
+@click.option("--replace", is_flag=True, help="Overwrite a starting cash already set.")
 @FORMAT
 @_source_errors
 def portfolio_baseline(usdt: Decimal, replace: bool, fmt: str) -> None:
