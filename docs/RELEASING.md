@@ -1,6 +1,6 @@
 # Releasing
 
-One roadmap step (`docs/IMPLEMENTATION_PLAN.md`, section 0.2) is one branch, one PR and one release tag. A PR that touches DynamoDB or the instance merges only after its manual test cases pass.
+One roadmap step (`docs/IMPLEMENTATION_PLAN.md`, section 0.2) is one branch, one PR and one release. A PR that touches DynamoDB or the instance merges only after its manual test cases pass.
 
 ## 1. Run `sentinel` on the laptop
 
@@ -21,26 +21,25 @@ gh pr create --base main --head feat/<short-name> --title "feat: <summary>" --bo
 
 Wait for CI to pass and for the manual test cases named in the PR body.
 
-## 3. Merge and tag
+## 3. Merge and release
 
-Squash-merge on GitHub, then:
+In the PR that is being released, bump `__version__` in `sentinel/__init__.py` (so that `sentinel --version` matches the tag) and list what is in the release in the PR body. Versions follow SemVer, still `0.y.z` (in development): `z` for small fixes, `y` for new features or removed commands, and `1.0.0` once the CLI is stable.
+
+Squash-merge on GitHub. Then, once the maintainer agrees, make the release: GitHub tags the merge commit and publishes the notes, so there is no local tag and no tag push:
 
 ```bash
-git checkout main
-git pull
-git tag -a v0.1.N -m "<step in a few words>"
-git push origin v0.1.N
+gh release create vX.Y.Z --target main --title "vX.Y.Z" --notes-file <path-to-notes.md>
 ```
 
-Bump `__version__` in `sentinel/__init__.py` in the PR so that `sentinel --version` matches the tag.
+The notes can be the "what is in the release" part of the PR body.
 
 ## 4. Update the instance
 
 Connect with `aws ssm start-session --target <instance-id>`, then `sudo -iu ubuntu`. `~/sentinel/src` is a shallow clone at a tag (`openclaw/bootstrap.sh`), so fetch the new tag and reinstall:
 
 ```bash
-git -C ~/sentinel/src fetch --depth 1 origin tag v0.1.N
-git -C ~/sentinel/src checkout v0.1.N
+git -C ~/sentinel/src fetch --depth 1 origin tag vX.Y.Z
+git -C ~/sentinel/src checkout vX.Y.Z
 ~/sentinel/venv/bin/pip install --quiet -c ~/sentinel/src/constraints.txt -e ~/sentinel/src[ec2]
 git -C ~/sentinel/src describe --tags
 ```
@@ -65,7 +64,7 @@ cp ~/sentinel/src/openclaw/workspace/{AGENTS,SOUL,IDENTITY,TOOLS}.md ~/.openclaw
 cp -r ~/sentinel/src/openclaw/workspace/skills ~/.openclaw/workspace/
 ```
 
-A rebuilt instance installs the newest tag, which is older than `main` after changes like these: tag `main` (step 3) before a rebuild.
+A rebuilt instance installs the newest tag, which is older than `main` after changes like these: release `main` (step 3) before a rebuild.
 
 ## 5. Smoke test
 
