@@ -58,9 +58,10 @@ class Watch:
     stop: Decimal | None = None
     target: Decimal | None = None
     note: str | None = None
-    status: str = "active"  # active, hit or removed
+    status: str = "active"  # active, hit, removed or expired
     hit_at: str | None = None
     hit_price: Decimal | None = None
+    until: str | None = None  # when the idea ends; None: it waits until hit or removed
 
     @property
     def key(self) -> dict[str, str]:
@@ -70,6 +71,8 @@ class Watch:
         watch: dict[str, Any] = {"trigger": self.trigger, "status": self.status}
         if self.timeframe:
             watch["timeframe"] = self.timeframe
+        if self.until:
+            watch["until"] = self.until
         item: dict[str, Any] = {
             **self.key,
             "GSI1PK": f"SYM#{self.symbol}",
@@ -107,6 +110,7 @@ class Watch:
             status=watch["status"],
             hit_at=watch.get("hit_at"),
             hit_price=watch.get("hit_price"),
+            until=watch.get("until"),
         )
 
 
@@ -134,12 +138,12 @@ class WatchRepo:
             condition="#w.#s = :active",
         )
 
-    def remove(self, watch: Watch, removed_at: str) -> bool:
+    def remove(self, watch: Watch, removed_at: str, status: str = "removed") -> bool:
         """Stop an active watch; False when it was hit or removed in the meantime."""
         updated = self._update(
             watch,
-            "SET #w.#s = :removed, #w.removed_at = :at REMOVE GSI2PK, GSI2SK",
-            {":removed": "removed", ":at": removed_at, ":active": "active"},
+            "SET #w.#s = :status, #w.removed_at = :at REMOVE GSI2PK, GSI2SK",
+            {":status": status, ":at": removed_at, ":active": "active"},
             condition="#w.#s = :active",
         )
         return updated is not None

@@ -265,6 +265,7 @@ def watch() -> None:
 @click.option("--stop", type=_Amount(), help="Where the idea is wrong.")
 @click.option("--target", type=_Amount(), help="Where you take profit.")
 @click.option("--note", help="Why, in a few words.")
+@click.option("--until", help="UTC time the idea ends; then the watch closes. Default: never.")
 @FORMAT
 @_source_errors
 def watch_add(
@@ -275,16 +276,17 @@ def watch_add(
     stop: Decimal | None,
     target: Decimal | None,
     note: str | None,
+    until: str | None,
     fmt: str,
 ) -> None:
-    """Watch a level; your Telegram gets one alert when it is reached.
+    """Watch a level; your Telegram gets one alert when it is reached, or when its time ends.
 
     \b
     Example:
-      sentinel watch add SOL --trigger close_below --level 140 --tf 4h
+      sentinel watch add SOL --trigger close_below --level 140 --tf 4h --until 2030-01-31T16:00Z
     """
     added, price = alerts_watch.add(
-        symbol, trigger, level, timeframe, stop=stop, target=target, note=note
+        symbol, trigger, level, timeframe, stop=stop, target=target, note=note, until=until
     )
     _emit(views.watch_added(added, price), fmt)
 
