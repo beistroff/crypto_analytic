@@ -78,6 +78,9 @@ def test_triggers_on_a_fixture_series(monkeypatch):
     assert watch.find_hit(_watch("close_below", 92, "2026-10-18T01:00:00Z", "1d")) is None
     above = watch.find_hit(_watch("close_above", 100, "2026-10-18T01:00:00Z", "1d"))
     assert above == watch.Hit(datetime(2026, 10, 20, tzinfo=UTC), 105)
+    # A 1h close: the 09:00 candle closes at 10:00, the first close after the watch.
+    hourly = watch.find_hit(_watch("close_above", 99, "2026-10-20T09:30:00Z", "1h"))
+    assert hourly == watch.Hit(datetime(2026, 10, 20, 10, tzinfo=UTC), 100)
 
 
 def test_a_watch_with_no_candles_waits(clock):

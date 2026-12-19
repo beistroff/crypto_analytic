@@ -52,9 +52,9 @@ class Watch:
     pred_id: str
     symbol: str
     created_at: str
-    trigger: str  # touch_below, close_below or close_above
+    trigger: str  # touch_below, touch_above, close_below or close_above
     level: Decimal  # stored as the prediction's entry
-    timeframe: str | None = None  # close triggers only: 1d or 4h
+    timeframe: str | None = None  # close triggers only: 1d, 4h or 1h
     stop: Decimal | None = None
     target: Decimal | None = None
     note: str | None = None

@@ -147,7 +147,7 @@ A watch is a price level you want to hear about. It sets no money aside.
 
 | Command | What it does |
 | --- | --- |
-| `watch add SYMBOL --trigger touch_below\|touch_above\|close_below\|close_above --level PRICE [--tf 1d\|4h] [--target PRICE] [--stop PRICE] [--note TEXT] [--until TIME]` | Adds a watch. `--trigger` and `--level` are required; `--tf` is the candle for close triggers (default `1d`); at `--until` (UTC, like `2026-12-19T04:00Z`) a watch that did not hit closes with one line naming the price |
+| `watch add SYMBOL --trigger touch_below\|touch_above\|close_below\|close_above --level PRICE [--tf 1d\|4h\|1h] [--target PRICE] [--stop PRICE] [--note TEXT] [--until TIME]` | Adds a watch. `--trigger` and `--level` are required; `--tf` is the candle for close triggers (default `1d`); at `--until` (UTC, like `2026-12-19T04:00Z`) a watch that did not hit closes with one line naming the price |
 | `watch list`, `watch remove ID` | Shows or stops active watches |
 | `watch check` | Checks every watch once and prints one line per hit or ended watch, or `NO_REPLY`. Meant for a scheduler (every 15 minutes) |
 

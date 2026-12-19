@@ -10,8 +10,8 @@ Triggers:
 
 - ``touch_below``: an hourly low, or the latest price, at or under the level.
 - ``touch_above``: an hourly high, or the latest price, at or over the level.
-- ``close_below`` / ``close_above``: a closed UTC candle (``1d`` by default, or ``4h``)
-  closing under / over the level.
+- ``close_below`` / ``close_above``: a closed UTC candle (``1d`` by default, ``4h`` or
+  ``1h``) closing under / over the level.
 
 Only candles from after the watch was set count: hourly candles that open after it, and
 close candles that close after it. Each run looks back about two days (48 hourly, 10
@@ -38,7 +38,7 @@ from sentinel.portfolio.service import plain
 from sentinel.store.sim import Watch, WatchRepo
 
 TRIGGERS = ("touch_below", "touch_above", "close_below", "close_above")
-CLOSE_TIMEFRAMES = ("1d", "4h")
+CLOSE_TIMEFRAMES: tuple[Timeframe, ...] = ("1d", "4h", "1h")
 LOOKBACK: dict[Timeframe, int] = {"1h": 48, "1d": 10, "4h": 12}
 NEAR = Decimal("0.01")  # a same-kind watch within 1 % repeats an existing one
 SYMBOL = re.compile(r"[A-Z0-9]{1,15}")
@@ -117,7 +117,7 @@ def add(
     else:
         timeframe = timeframe or "1d"
         if timeframe not in CLOSE_TIMEFRAMES:
-            raise WatchError(f"bad timeframe {timeframe!r}, expected 1d or 4h")
+            raise WatchError(f"bad timeframe {timeframe!r}, expected 1d, 4h or 1h")
     if until is not None:
         until = _end_time(until)
     for other in WatchRepo().pending():
@@ -179,7 +179,7 @@ def find_hit(watch: Watch) -> Hit | None:
         if since <= series.fetched_at <= end and reached(series.price, level):
             return Hit(series.fetched_at, series.price)
         return None
-    timeframe: Timeframe = "4h" if watch.timeframe == "4h" else "1d"
+    timeframe = next((tf for tf in CLOSE_TIMEFRAMES if tf == watch.timeframe), "1d")
     period = PERIOD[timeframe]
     for candle in exchange.candles(watch.symbol, timeframe, LOOKBACK[timeframe]).candles:
         if not candle.closed or not since < candle.ts + period <= end:
