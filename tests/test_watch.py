@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -67,12 +68,19 @@ def test_triggers_on_a_fixture_series(monkeypatch):
     assert watch.find_hit(_watch("touch_below", 95, "2026-10-20T09:30:00Z")) is None
     # The latest price (100) was fetched at NOW, before this watch: no hit yet.
     assert watch.find_hit(_watch("touch_below", 101, "2026-10-20T12:30:00Z")) is None
+    # touch_above reads the highs (101).
+    wick = watch.find_hit(_watch("touch_above", 101, "2026-10-20T09:30:00Z"))
+    assert wick == watch.Hit(datetime(2026, 10, 20, 10, tzinfo=UTC), 101)
+    assert watch.find_hit(_watch("touch_above", 102, "2026-10-20T09:30:00Z")) is None
     # The 17 Oct candle closes after the watch was set; the open 20 Oct candle never counts.
     below = watch.find_hit(_watch("close_below", 92, "2026-10-17T10:00:00Z", "1d"))
     assert below == watch.Hit(datetime(2026, 10, 18, tzinfo=UTC), 90)
     assert watch.find_hit(_watch("close_below", 92, "2026-10-18T01:00:00Z", "1d")) is None
     above = watch.find_hit(_watch("close_above", 100, "2026-10-18T01:00:00Z", "1d"))
     assert above == watch.Hit(datetime(2026, 10, 20, tzinfo=UTC), 105)
+    # A 1h close: the 09:00 candle closes at 10:00, the first close after the watch.
+    hourly = watch.find_hit(_watch("close_above", 99, "2026-10-20T09:30:00Z", "1h"))
+    assert hourly == watch.Hit(datetime(2026, 10, 20, 10, tzinfo=UTC), 100)
 
 
 def test_a_watch_with_no_candles_waits(clock):
@@ -97,6 +105,31 @@ def test_a_hit_is_reported_once(clock):
     second = json.loads(run.invoke(cli, ["watch", "check"]).output)
     assert (second["checked"], second["hits"]) == (0, [])
     assert run.invoke(cli, ["watch", "check", "--format", "telegram"]).output == "NO_REPLY\n"
+
+
+def test_a_watch_ends_at_its_until_time(clock):
+    run = CliRunner()
+    # 13:30+03:00 is 10:30 UTC: the 11:00 low of 96 comes after the idea has ended.
+    added, _ = watch.add("SOL", "touch_below", D(97), until="2026-10-20T13:30+03:00")
+    assert added.until == "2026-10-20T10:30:00Z"
+    clock(NOW)
+    assert run.invoke(cli, ["watch", "check", "--format", "telegram"]).output == (
+        "Watch ended: SOL touch below 97: idea ends now (2026-10-20T10:30:00Z), SOL 100.\n"
+    )
+    assert watch.pending() == []
+    # A hit before the end still counts after it, for both kinds of trigger.
+    touch = _watch("touch_below", 97, "2026-10-20T09:30:00Z")
+    close = _watch("close_below", 92, "2026-10-17T10:00:00Z", "1d")
+    assert watch.find_hit(replace(touch, until="2026-10-20T12:00:00Z"))
+    assert watch.find_hit(replace(close, until="2026-10-18T00:00:00Z"))
+    assert watch.find_hit(replace(close, until="2026-10-17T23:00:00Z")) is None
+
+
+@pytest.mark.parametrize("until", ["tonight", "2026-10-20T09:00Z"])
+def test_a_bad_until_is_refused(clock, until):
+    add = ["watch", "add", "SOL", "--trigger", "touch_below", "--level", "97", "--until", until]
+    assert "--until" in json.loads(CliRunner().invoke(cli, add).output)["error"]
+    assert watch.pending() == []
 
 
 def test_two_watches_in_one_second_keep_apart(clock):

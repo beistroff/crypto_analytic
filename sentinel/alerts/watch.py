@@ -9,17 +9,22 @@ as failed.
 Triggers:
 
 - ``touch_below``: an hourly low, or the latest price, at or under the level.
-- ``close_below`` / ``close_above``: a closed UTC candle (``1d`` by default, or ``4h``)
-  closing under / over the level.
+- ``touch_above``: an hourly high, or the latest price, at or over the level.
+- ``close_below`` / ``close_above``: a closed UTC candle (``1d`` by default, ``4h`` or
+  ``1h``) closing under / over the level.
 
 Only candles from after the watch was set count: hourly candles that open after it, and
 close candles that close after it. Each run looks back about two days (48 hourly, 10
 daily or 12 four-hour candles), which covers a few missed runs.
+
+A watch with an ``until`` time counts only what happened by then. The first run after it
+closes a watch that did not hit and prints one line with the price.
 """
 
 from __future__ import annotations
 
 import logging
+import operator
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -32,8 +37,8 @@ from sentinel.data.exchange import PERIOD, Timeframe
 from sentinel.portfolio.service import plain
 from sentinel.store.sim import Watch, WatchRepo
 
-TRIGGERS = ("touch_below", "close_below", "close_above")
-CLOSE_TIMEFRAMES = ("1d", "4h")
+TRIGGERS = ("touch_below", "touch_above", "close_below", "close_above")
+CLOSE_TIMEFRAMES: tuple[Timeframe, ...] = ("1d", "4h", "1h")
 LOOKBACK: dict[Timeframe, int] = {"1h": 48, "1d": 10, "4h": 12}
 NEAR = Decimal("0.01")  # a same-kind watch within 1 % repeats an existing one
 SYMBOL = re.compile(r"[A-Z0-9]{1,15}")
@@ -55,6 +60,7 @@ class Hit:
 class CheckResult:
     checked: int = 0
     hits: list[Watch] = field(default_factory=list)
+    ended: list[tuple[Watch, float]] = field(default_factory=list)  # with the price now
     missing: list[str] = field(default_factory=list)  # symbols with no candles this run
 
 
@@ -71,6 +77,18 @@ def _stamp(moment: datetime) -> str:
     return f"{moment:%Y-%m-%dT%H:%M:%S}.{moment.microsecond // 1000:03d}Z"
 
 
+def _end_time(text: str) -> str:
+    """``--until`` as stored; a time with no offset is UTC, and it must lie ahead."""
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        raise WatchError(f"bad --until {text!r}, expected a time like 2026-12-19T04:00Z") from None
+    moment = moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+    if moment <= _now():
+        raise WatchError(f"--until {_iso(moment)} is not in the future")
+    return _iso(moment)
+
+
 def add(
     symbol: str,
     trigger: str,
@@ -80,6 +98,7 @@ def add(
     stop: Decimal | None = None,
     target: Decimal | None = None,
     note: str | None = None,
+    until: str | None = None,
 ) -> tuple[Watch, float]:
     """Store a new watch; returns it with the coin's latest price.
 
@@ -92,13 +111,15 @@ def add(
         raise WatchError(f"bad symbol {symbol!r}")
     if trigger not in TRIGGERS:
         raise WatchError(f"bad trigger {trigger!r}, expected one of: {', '.join(TRIGGERS)}")
-    if trigger == "touch_below":
+    if trigger.startswith("touch_"):
         if timeframe:
             raise WatchError("--tf is for close triggers only")
     else:
         timeframe = timeframe or "1d"
         if timeframe not in CLOSE_TIMEFRAMES:
-            raise WatchError(f"bad timeframe {timeframe!r}, expected 1d or 4h")
+            raise WatchError(f"bad timeframe {timeframe!r}, expected 1d, 4h or 1h")
+    if until is not None:
+        until = _end_time(until)
     for other in WatchRepo().pending():
         same = (other.symbol, other.trigger, other.timeframe) == (symbol, trigger, timeframe)
         if same and abs(other.level - level) <= other.level * NEAR:
@@ -117,6 +138,7 @@ def add(
         stop=stop,
         target=target,
         note=note,
+        until=until,
     )
     if not WatchRepo().add(watch):
         raise WatchError(f"a watch for {symbol} was added at the same moment, add it again")
@@ -139,22 +161,28 @@ def remove(pred_id: str) -> Watch:
 
 
 def find_hit(watch: Watch) -> Hit | None:
-    """The first time the watch's level was reached since it was set, if it was."""
+    """The first time the watch's level was reached between its start and its end."""
     since = datetime.fromisoformat(watch.created_at)
+    end = datetime.fromisoformat(watch.until) if watch.until else datetime.max.replace(tzinfo=UTC)
     level = float(watch.level)
-    if watch.trigger == "touch_below":
+    if watch.trigger.startswith("touch_"):
+        above = watch.trigger == "touch_above"
+        reached = operator.ge if above else operator.le
         series = exchange.candles(watch.symbol, "1h", LOOKBACK["1h"])
         for candle in series.candles:
-            if candle.ts >= since and candle.low <= level:
-                return Hit(candle.ts, candle.low)
+            # A candle running past the end may have got there after it, so it is left out.
+            in_time = candle.ts >= since and min(candle.ts + PERIOD["1h"], series.fetched_at) <= end
+            extreme = candle.high if above else candle.low
+            if in_time and reached(extreme, level):
+                return Hit(candle.ts, extreme)
         # Cached candles can predate the watch; their latest price then does not count.
-        if series.fetched_at >= since and series.price <= level:
+        if since <= series.fetched_at <= end and reached(series.price, level):
             return Hit(series.fetched_at, series.price)
         return None
-    timeframe: Timeframe = "4h" if watch.timeframe == "4h" else "1d"
+    timeframe = next((tf for tf in CLOSE_TIMEFRAMES if tf == watch.timeframe), "1d")
     period = PERIOD[timeframe]
     for candle in exchange.candles(watch.symbol, timeframe, LOOKBACK[timeframe]).candles:
-        if not candle.closed or candle.ts + period <= since:
+        if not candle.closed or not since < candle.ts + period <= end:
             continue
         crossed = candle.close < level if watch.trigger == "close_below" else candle.close > level
         if crossed:
@@ -163,23 +191,27 @@ def find_hit(watch: Watch) -> Hit | None:
 
 
 def check() -> CheckResult:
-    """Look at every active watch once and mark the ones that hit."""
+    """Look at every active watch once: mark the ones that hit, close the ones that ended."""
     repo = WatchRepo()
     result = CheckResult()
+    now = _now()
     for watch in repo.pending():
         result.checked += 1
         try:
             hit = find_hit(watch)
+            over = not hit and watch.until and datetime.fromisoformat(watch.until) <= now
+            price = exchange.candles(watch.symbol, "1h", LOOKBACK["1h"]).price if over else None
         except SourceError as exc:
             log.warning("no candles", extra={"symbol": watch.symbol, "error": str(exc)})
             if watch.symbol not in result.missing:
                 result.missing.append(watch.symbol)
             continue
-        if hit is None:
-            continue
-        marked = repo.mark_hit(watch, _iso(hit.at), Decimal(str(hit.price)))
-        if marked is not None:  # None: removed while this run was looking
-            result.hits.append(marked)
+        if hit:
+            marked = repo.mark_hit(watch, _iso(hit.at), Decimal(str(hit.price)))
+            if marked is not None:  # None: removed while this run was looking
+                result.hits.append(marked)
+        elif price is not None and repo.remove(watch, _iso(now), "expired"):
+            result.ended.append((watch, price))
     return result
 
 
@@ -202,3 +234,11 @@ def alert(watch: Watch) -> str:
     if watch.note:
         parts.append(f"Note: {watch.note}.")
     return " ".join(parts)
+
+
+def ended(watch: Watch, price: float) -> str:
+    """One line for the user: ``Watch ended: SOL close below 140 (1d): idea ends now ...``."""
+    return (
+        f"Watch ended: {watch.symbol} {describe(watch)}: idea ends now ({watch.until}), "
+        f"{watch.symbol} {plain(Decimal(str(price)))}."
+    )

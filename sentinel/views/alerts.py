@@ -25,6 +25,7 @@ def _watch(watch: Watch) -> dict[str, Any]:
         "note": watch.note,
         "status": watch.status,
         "created_at": watch.created_at,
+        "until": watch.until,
     }
     if watch.hit_at:
         data["hit_at"] = watch.hit_at
@@ -38,6 +39,8 @@ def _watch_line(watch: Watch) -> str:
         line += f", stop {service.plain(watch.stop)}"
     if watch.target is not None:
         line += f", target {service.plain(watch.target)}"
+    if watch.until:
+        line += f", until {watch.until}"
     return line
 
 
@@ -60,17 +63,19 @@ def watch_removed(watch: Watch) -> View:
 
 
 def watch_checked(result: alerts_watch.CheckResult) -> View:
-    """The text is what OpenClaw delivers: one line per hit, or ``NO_REPLY`` (its silent
-    token) when nothing hit, so a quiet run sends nothing."""
+    """The text is what OpenClaw delivers: one line per hit or ended watch, or ``NO_REPLY``
+    (its silent token), so a quiet run sends nothing."""
     data = {
         "checked": result.checked,
         "hits": [_watch(w) for w in result.hits],
+        "ended": [{**_watch(w), "status": "expired", "price": sig(p)} for w, p in result.ended],
         "missing": result.missing,
     }
-    if not result.hits:
-        return View(data, NO_REPLY)
     lines = [alerts_watch.alert(w) for w in result.hits]
-    return View(data, "\n".join([*lines, "Ask your AI agent for a fresh look before acting."]))
+    if lines:
+        lines.append("Ask your AI agent for a fresh look before acting.")
+    lines += [alerts_watch.ended(w, p) for w, p in result.ended]
+    return View(data, "\n".join(lines) or NO_REPLY)
 
 
 def news_alerted(result: alerts_news.AlertResult) -> View:
