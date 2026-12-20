@@ -26,9 +26,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from sentinel import aws
-from sentinel.config import get_settings
-from sentinel.data import SourceError
+from marketpigeon import aws
+from marketpigeon.data import SourceError
+
+from sentinel.config import backup_bucket
 from sentinel.nb import features, history
 from sentinel.nb import naive_bayes as nb
 from sentinel.nb.naive_bayes import Row
@@ -86,7 +87,7 @@ def train(dataset_key: str | None = None) -> Trained:
         "likelihoods": model.likelihoods,
     }
     s3 = aws.client("s3")
-    bucket = get_settings().backup_bucket
+    bucket = backup_bucket()
     s3.put_object(Bucket=bucket, Key=trained.key, Body=json.dumps(document).encode("utf-8"))
     pointer = json.dumps({"key": trained.key, "trained_until": trained.trained_until})
     s3.put_object(Bucket=bucket, Key=LATEST, Body=pointer.encode("utf-8"))

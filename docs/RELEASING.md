@@ -2,9 +2,11 @@
 
 One roadmap step (`docs/IMPLEMENTATION_PLAN.md`, section 0.2) is one branch, one PR and one release. A PR that touches DynamoDB or the instance merges only after its manual test cases pass.
 
+The `sentinel` command comes from [marketpigeon](https://github.com/beistroff/marketpigeon), which has its own [release steps](https://github.com/beistroff/marketpigeon/blob/main/docs/RELEASING.md). To ship a CLI change, release it there, then change the pinned tag in `pyproject.toml` here in a PR.
+
 ## 1. Run `sentinel` on the laptop
 
-Manual test cases run the branch's `sentinel` with keys from aws-vault. In PowerShell from the repo root, put the venv on `PATH` once per terminal (aws-vault starts `sentinel` as a child process, which looks it up there):
+Manual test cases run the branch's install of `sentinel` with keys from aws-vault. In PowerShell from the repo root, put the venv on `PATH` once per terminal (aws-vault starts `sentinel` as a child process, which looks it up there):
 
 ```powershell
 $env:Path = "$PWD\.venv\Scripts;$env:Path"
@@ -40,9 +42,12 @@ Connect with `aws ssm start-session --target <instance-id>`, then `sudo -iu ubun
 ```bash
 git -C ~/sentinel/src fetch --depth 1 origin tag vX.Y.Z
 git -C ~/sentinel/src checkout vX.Y.Z
+~/sentinel/venv/bin/pip uninstall --quiet -y sentinel   # first: see below
 ~/sentinel/venv/bin/pip install --quiet -c ~/sentinel/src/constraints.txt -e ~/sentinel/src[ec2]
 git -C ~/sentinel/src describe --tags
 ```
+
+Uninstall before installing: up to 0.2.0 this repo's package owned the `sentinel` command. Upgrading it in place lets pip write marketpigeon's `sentinel` and then delete it as the old package's file, leaving no command. Timers that fire between the two lines fail once.
 
 If the PR changed `openclaw/workspace/` files, copy them into `~/.openclaw/workspace/` and send `/new` in Telegram. Copy only the changed files: `USER.md` and `memory/` stay as they are on the instance.
 
@@ -53,6 +58,7 @@ For a merged change that is not released yet. Connect as in step 4, then:
 ```bash
 git -C ~/sentinel/src fetch --depth 1 origin main
 git -C ~/sentinel/src checkout FETCH_HEAD
+~/sentinel/venv/bin/pip uninstall --quiet -y sentinel   # first: see step 4
 ~/sentinel/venv/bin/pip install --quiet -c ~/sentinel/src/constraints.txt -e ~/sentinel/src[ec2]
 git -C ~/sentinel/src log --oneline -1
 ```

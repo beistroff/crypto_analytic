@@ -9,9 +9,9 @@ import httpx
 import httpx2
 from google import genai
 from google.genai import errors, types
+from marketpigeon import aws
 from pydantic import BaseModel, ValidationError
 
-from sentinel import aws
 from sentinel.llm import LLMError, Usage, reason
 
 # The SDK sends the timeout to Google as the request's deadline, and free-tier requests can

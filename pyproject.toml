@@ -5,31 +5,25 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sentinel"
 dynamic = ["version"]
-description = "Market data, trade journal and prediction tools for the Crypto Sentinel agent"
+description = "The Crypto Sentinel agent's model experiment and Naive Bayes, on top of marketpigeon"
 readme = "README.md"
 requires-python = ">=3.12"
-# Core: what both EC2 and Lambda need. Keep it light, it ends up in the Lambda zip.
+# The CLI the agent runs (the `sentinel` and `pigeon` commands) lives in its own repo.
 dependencies = [
-    "requests>=2.32",
-    "urllib3>=2",
-    "pydantic>=2.7",
+    "marketpigeon @ git+https://github.com/beistroff/marketpigeon@v0.1.0",
 ]
 
 [project.optional-dependencies]
 # Libraries are added to an extra when the first module uses them (see docs/IMPLEMENTATION_PLAN.md, section 3).
 ec2 = [
     "anthropic>=2.3",
-    "boto3>=1.35",
-    "click>=8.1",
-    "feedparser>=6.0.14",
     "google-genai>=2.33",
     # Imported for their network errors (the Gemini SDK runs on either), not only pulled in.
     "httpx>=0.28",
     "httpx2>=2.16",
-    "python-ulid>=3",
     "pyyaml>=6.0",
 ]
-# boto3 is part of the Lambda runtime, so nothing beyond the core yet.
+# boto3 is part of the Lambda runtime, so nothing extra yet.
 lambda = []
 dev = [
     "sentinel[ec2]",
@@ -43,7 +37,6 @@ dev = [
 ]
 
 [project.scripts]
-sentinel = "sentinel.cli:cli"
 sentinel-experiment = "sentinel.experiment_cli:cli"
 
 [tool.setuptools.dynamic]

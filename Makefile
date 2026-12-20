@@ -10,7 +10,7 @@ install:
 
 # After upgrading packages in the venv and running the tests, re-pin them.
 lock:
-	$(PYTHON) -m pip freeze --exclude-editable > constraints.txt
+	$(PYTHON) -m pip freeze --exclude-editable --exclude marketpigeon > constraints.txt
 
 test:
 	$(PYTHON) -m pytest

@@ -26,11 +26,11 @@ from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
+from marketpigeon.predict.scorer import MIN_GAIN_PCT
+from marketpigeon.store.sim import Prediction, PredictionRepo
 from scipy.stats import binomtest, chi2, wilcoxon
 
 from sentinel.predict import gate, runner
-from sentinel.predict.scorer import MIN_GAIN_PCT
-from sentinel.store.sim import Prediction, PredictionRepo
 
 FIRST_DAY = date(2026, 11, 9)
 FEE_PCT = 0.2  # round trip, for simulated returns only: hits stay as the scorer graded them

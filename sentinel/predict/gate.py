@@ -9,7 +9,7 @@ P(up) spans 0.41 to 0.58 (decided 30 Oct). Fixed at the experiment freeze (9.1).
 
 from __future__ import annotations
 
-from sentinel.predict.validator import PredictionOut
+from marketpigeon.predict.validator import PredictionOut
 
 CONFIDENCE = 0.6
 BUY_MAX_P_UP = 0.45

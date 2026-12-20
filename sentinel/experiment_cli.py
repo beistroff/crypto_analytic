@@ -7,9 +7,10 @@ seconds on each start; the commands the agent runs never need them.
 from __future__ import annotations
 
 import click
+from marketpigeon import log
+from marketpigeon.cli import FORMAT, _emit, _source_errors
 
-from sentinel import __version__, log, views
-from sentinel.cli import FORMAT, _emit, _source_errors
+from sentinel import __version__, views
 from sentinel.nb import check, history, train
 from sentinel.predict import runner
 

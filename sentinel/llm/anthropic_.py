@@ -7,10 +7,10 @@ from __future__ import annotations
 import time
 
 import anthropic
+from marketpigeon import aws
 from pydantic import BaseModel, ValidationError
 
-from sentinel import aws
-from sentinel.config import get_settings
+from sentinel.config import LLM_PRICES
 from sentinel.llm import LLMError, Usage, reason
 
 MAX_TOKENS = 8000  # room for thinking plus a short JSON answer
@@ -48,7 +48,7 @@ def call[T: BaseModel](
         raise LLMError(f"anthropic gave no answer ({response.stop_reason})")
     u = response.usage
     written, read = u.cache_creation_input_tokens or 0, u.cache_read_input_tokens or 0
-    price_in, price_out = get_settings().llm_prices[model]
+    price_in, price_out = LLM_PRICES[model]
     billed_in = u.input_tokens + written * CACHE_WRITE + read * CACHE_READ
     return response.parsed_output, Usage(
         model_version=response.model,

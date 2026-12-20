@@ -1,6 +1,6 @@
 # OpenClaw Agent
 
-This directory holds the agent's OpenClaw side: its workspace (persona, rules, memory templates) and the instance bootstrap. The data tools the agent calls are the `sentinel` package at the repo root (`sentinel --help`); operational shell scripts are in `ops/`.
+This directory holds the agent's OpenClaw side: its workspace (persona, rules, memory templates) and the instance bootstrap. The data tool the agent calls is [marketpigeon](https://github.com/beistroff/marketpigeon), installed as `sentinel` (`sentinel --help`); operational shell scripts are in `ops/`.
 
 **Note:** This directory does not contain the agent's full memory or context. Those dynamic files are generated during operation within the `/workspace` and are backed up separately to S3 (`ops/s3_backup.sh`).
 
@@ -14,7 +14,7 @@ This directory holds the agent's OpenClaw side: its workspace (persona, rules, m
 
 - **`/workspace`**: This is the agent's "mind." It contains foundational files like `AGENTS.md` and `SOUL.md` that define the agent's behavior. The files included in the repository serve as a powerful starting template, but users are encouraged to tune and customize them to fit their own needs and strategies.
 
-- **`bootstrap.sh`**: run by Terraform's `user_data` on a new EC2 instance: OS packages, the `sentinel` package at `sentinel_ref`, the readiness gate (`sentinel health`), a 2 GB swapfile, then OpenClaw.
+- **`bootstrap.sh`**: run by Terraform's `user_data` on a new EC2 instance: OS packages, this repo at `sentinel_ref` (which installs the [marketpigeon](https://github.com/beistroff/marketpigeon) CLI as `sentinel`), the readiness gate (`sentinel health` and the backup bucket), a 2 GB swapfile, then OpenClaw.
 
 ---
 

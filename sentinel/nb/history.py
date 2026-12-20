@@ -20,12 +20,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sentinel import aws, net
-from sentinel.config import get_settings
-from sentinel.data import SourceError, exchange
-from sentinel.data.exchange import Candle
+from marketpigeon import aws, net
+from marketpigeon.data import SourceError, exchange
+from marketpigeon.data.exchange import Candle
+from marketpigeon.signals.indicators import pct
+
+from sentinel.config import backup_bucket
 from sentinel.nb import features
-from sentinel.signals.indicators import pct
 
 PREFIX = "datasets/nb/"
 COLUMNS = ("date", "symbol", *(column for column, _, _ in features.FEATURES.values()), "ret_next")
@@ -92,7 +93,7 @@ def coin_rows(
 def load(key: str | None = None) -> tuple[str, list[dict[str, float | str]]]:
     """A stored dataset (the newest when ``key`` is None) and its key."""
     s3 = aws.client("s3")
-    bucket = get_settings().backup_bucket
+    bucket = backup_bucket()
     if key is None:
         listed = s3.list_objects_v2(Bucket=bucket, Prefix=PREFIX).get("Contents", [])
         if not listed:
@@ -152,4 +153,4 @@ def _put(key: str, rows: list[dict[str, float | str]]) -> None:
     writer.writeheader()
     writer.writerows(rows)
     body = gzip.compress(text.getvalue().encode("utf-8"))
-    aws.client("s3").put_object(Bucket=get_settings().backup_bucket, Key=key, Body=body)
+    aws.client("s3").put_object(Bucket=backup_bucket(), Key=key, Body=body)

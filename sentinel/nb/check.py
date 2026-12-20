@@ -14,10 +14,11 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from sentinel import aws
-from sentinel.config import get_settings
-from sentinel.data import SourceError, exchange
-from sentinel.data.exchange import Candle
+from marketpigeon import aws
+from marketpigeon.data import SourceError, exchange
+from marketpigeon.data.exchange import Candle
+
+from sentinel.config import backup_bucket
 from sentinel.nb import features
 from sentinel.nb import naive_bayes as nb
 from sentinel.nb.train import LATEST
@@ -37,7 +38,7 @@ class Check:
 def model() -> tuple[str, nb.Model]:
     """The latest stored model and its S3 key."""
     s3 = aws.client("s3")
-    bucket = get_settings().backup_bucket
+    bucket = backup_bucket()
     try:
         pointer = json.loads(s3.get_object(Bucket=bucket, Key=LATEST)["Body"].read())
     except s3.exceptions.NoSuchKey as exc:
