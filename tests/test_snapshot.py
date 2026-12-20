@@ -57,13 +57,14 @@ def test_snapshot_in_hierarchy_order_and_within_budget(trending):
         {},
         {"status": "ok", "articles": [long_title] * 3},
     )
-    trending.rss.routes["/rss"] = (200, {}, _long_feed(10))
+    trending.rss.routes["/rss"] = (200, {}, _long_feed(20))
     out = _run("SOL")
     data = json.loads(out)
     assert list(data) == HIERARCHY
     assert len(out) < MAX_CHARS
     assert data["missing"] == []
-    assert len(data["market"]["headlines"]) == snapshot.MARKET_NEWS_LIMIT
+    market_news = snapshot.BTC_NEWS_LIMIT + snapshot.OTHER_NEWS_LIMIT
+    assert len(data["market"]["headlines"]) == market_news
     assert len(data["coin_news_fresh"]) == snapshot.NEWS_LIMIT
     assert data["as_of"] == "2026-10-17T12:20:00Z"
     assert data["btc"]["regime"] == "risk_on"  # above both averages, up 18% in 7 days
@@ -115,10 +116,11 @@ def test_btc_snapshot_has_no_comparison_with_itself(trending):
     assert data["vs_btc"] is None
     assert data["technicals"]["rsi14"] == 100.0
     # The other feed still answers. Of its two Bitcoin headlines one is over 24 h old; the
-    # other is shown as coin news, so the market headlines (BTC's) have none left.
+    # other is shown as coin news, so the market headlines have only the other stories.
     assert data["missing"] == ["rss:Mirror"]
     assert [h["title"][:20] for h in data["coin_news_fresh"]] == ["Bitcoin price steadi"]
-    assert data["market"]["headlines"] == []
+    others = [h["title"] for h in data["market"]["headlines"]]
+    assert len(others) == 2 and not any("Bitcoin" in title for title in others)
 
 
 def test_coin_without_a_swap_has_no_flow_and_nothing_missing(trending):

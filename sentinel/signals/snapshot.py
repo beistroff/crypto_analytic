@@ -1,6 +1,6 @@
 """One coin's snapshot in the signal hierarchy (plan 2.6).
 
-BTC first (its regime outweighs the coin's own signal), then market mood and BTC's latest
+BTC first (its regime outweighs the coin's own signal), then market mood and the latest
 headlines, macro, the coin's news (fresh from RSS, then NewsAPI's most read of 14 days), derivatives
 flow and the coin's technicals, range levels, a 4h setup and strength against BTC. Code computes
 every number; the agent reads them and decides.
@@ -43,7 +43,8 @@ STOP_BUFFER_ATR = 0.25
 NOISE_DAILY_ATR = 0.5  # a stop closer than half a day's ATR sits in an ordinary swing
 NEWS_LIMIT = 3
 POPULAR_NEWS_LIMIT = 2
-MARKET_NEWS_LIMIT = 2
+BTC_NEWS_LIMIT = 2
+OTHER_NEWS_LIMIT = 12
 TITLE_WIDTH = 120
 
 log = logging.getLogger(__name__)
@@ -200,7 +201,7 @@ def _news(
     article once: a link already shown in an earlier section is left out of later ones."""
     fresh = feeds.coin(symbol, NEWS_LIMIT) if feeds else []
     shown = frozenset(news_rss.plain_link(h.url) for h in fresh)
-    market = feeds.market(MARKET_NEWS_LIMIT, skip=shown) if feeds else []
+    market = feeds.market(BTC_NEWS_LIMIT, OTHER_NEWS_LIMIT, skip=shown) if feeds else []
     shown |= {news_rss.plain_link(h.url) for h in market}
     late = [h for h in delayed or [] if news_rss.plain_link(h.url) not in shown]
     return {
@@ -212,7 +213,8 @@ def _news(
 
 def _headline(item: newsapi.Headline) -> schema.Headline:
     title = item.title if len(item.title) <= TITLE_WIDTH else item.title[: TITLE_WIDTH - 1] + "…"
-    return schema.Headline(title=title, source=item.source)
+    url = item.url.split("?utm_")[0]  # tracking tags only cost tokens
+    return schema.Headline(title=title, source=item.source, url=url)
 
 
 def _flow(item: flow.Flow) -> schema.Flow:

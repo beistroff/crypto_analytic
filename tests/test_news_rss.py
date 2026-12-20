@@ -23,7 +23,8 @@ def test_feeds_merge_each_link_once_from_the_last_day(apis):
     assert {item.headline.source for item in feeds.items} == {"Cointelegraph"}
     assert feeds.failed == []
     assert [h.title for h in feeds.coin("SOL")] == [titles[0]]
-    assert [h.title for h in feeds.market()] == [titles[3]]  # the one Bitcoin headline
+    # The one Bitcoin headline first, then the newest others.
+    assert [h.title for h in feeds.market(2, 8)] == [titles[3], *titles[:3]]
 
 
 def test_items_dated_after_now_are_dropped(apis):

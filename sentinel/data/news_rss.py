@@ -39,12 +39,13 @@ class Feeds:
     items: list[Item]  # newest first
     failed: list[str]
 
-    def market(self, limit: int = 2, skip: frozenset[str] = frozenset()) -> list[Headline]:
-        """BTC's newest headlines (BTC's trend leads the market; the newest of all feeds
-        were mostly unrelated stories), leaving out the links in ``skip`` (as
+    def market(self, btc: int, others: int, skip: frozenset[str] = frozenset()) -> list[Headline]:
+        """BTC's newest headlines, then the newest others, whatever they name (a scare that
+        moves the whole market often names no coin), leaving out the links in ``skip`` (as
         ``plain_link`` gives them)."""
-        btc = self.coin("BTC", len(self.items))
-        return [h for h in btc if plain_link(h.url) not in skip][:limit]
+        left = [i.headline for i in self.items if plain_link(i.headline.url) not in skip]
+        first = [h for h in self.coin("BTC", len(self.items)) if h in left][:btc]
+        return first + [h for h in left if h not in first][:others]
 
     def coin(self, symbol: str, limit: int = 5) -> list[Headline]:
         """The newest headlines that name the coin (its ticker in capitals, or its name)."""

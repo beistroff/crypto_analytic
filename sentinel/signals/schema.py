@@ -27,6 +27,7 @@ class BtcContext(BaseModel):
 class Headline(BaseModel):
     title: str
     source: str
+    url: str
 
 
 class Market(BaseModel):
@@ -35,7 +36,7 @@ class Market(BaseModel):
     stablecoin_share: float | None  # percent of the market cap parked in stablecoins
     vol_chg_24h: float | None  # all crypto volume against yesterday's, percent
     alt_vol_share: float | None  # percent of the volume outside BTC (a level, no history)
-    headlines: list[Headline] | None  # BTC's, from RSS, last 24 h, newest first
+    headlines: list[Headline] | None  # RSS, last 24 h: BTC's, then the newest others
 
 
 class Macro(BaseModel):
