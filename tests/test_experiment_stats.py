@@ -3,11 +3,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
+from marketpigeon.predict import journal
+from marketpigeon.predict.validator import PredictionOut
 from scipy.stats import chi2
 
 from analysis import experiment_stats as stats
-from sentinel.predict import journal
-from sentinel.predict.validator import PredictionOut
 
 
 def _call(arm, symbol, **changes):

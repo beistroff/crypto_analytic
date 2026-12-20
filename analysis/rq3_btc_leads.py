@@ -15,11 +15,11 @@ from __future__ import annotations
 import sys
 from datetime import timedelta
 
+from marketpigeon.signals.indicators import pct
 from scipy.stats import chi2_contingency
 
 from sentinel.nb import check, history
 from sentinel.predict import runner
-from sentinel.signals.indicators import pct
 
 BTC_DROP_PCT = -2.0
 DAY = timedelta(days=1)

@@ -11,13 +11,12 @@ from types import SimpleNamespace
 
 import boto3
 import pytest
+from marketpigeon import aws, config, log, net
+from marketpigeon.config import ENV_VARS, HttpSettings, get_settings
+from marketpigeon.data import SourceError, cmc, exchange, feargreed, flow, newsapi
+from marketpigeon.data.exchange import Candle, Candles
+from marketpigeon.signals import scan, snapshot
 from moto import mock_aws
-
-from sentinel import aws, config, log, net
-from sentinel.config import ENV_VARS, HttpSettings, get_settings
-from sentinel.data import SourceError, cmc, exchange, feargreed, flow, newsapi
-from sentinel.data.exchange import Candle, Candles
-from sentinel.signals import scan, snapshot
 
 FIXTURES = Path(__file__).parent / "fixtures"
 _LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
@@ -48,7 +47,7 @@ def _isolated_env(request, monkeypatch, tmp_path):
     """
     if request.node.get_closest_marker("live"):
         return
-    for var in [*ENV_VARS.values(), "AWS_PROFILE", "AWS_DEFAULT_PROFILE"]:
+    for var in [*ENV_VARS.values(), "OPENCLAW_S3_BUCKET", "AWS_PROFILE", "AWS_DEFAULT_PROFILE"]:
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("AWS_CONFIG_FILE", str(tmp_path / "aws-config"))
     monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "aws-credentials"))

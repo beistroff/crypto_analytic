@@ -21,8 +21,8 @@ from __future__ import annotations
 from bisect import bisect_right
 from datetime import timedelta
 
-from sentinel.data.exchange import Candle
-from sentinel.signals.indicators import atr, relative_strength
+from marketpigeon.data.exchange import Candle
+from marketpigeon.signals.indicators import atr, relative_strength
 
 WINDOW = 100  # finished days behind each row
 LABEL_PCT = 0.0  # next day's return above this is "up"

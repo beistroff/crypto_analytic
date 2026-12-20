@@ -1,9 +1,9 @@
 #!/bin/bash
 # Sentinel instance bootstrap (runs once as root via EC2 user data).
 #
-# Installs OS packages, a Python venv and the sentinel package (at SENTINEL_REF), runs
-# the readiness gate (`sentinel health`: keys in SSM, DynamoDB tables, the backup
-# bucket, CMC and Gemini), then installs OpenClaw. The gate runs before OpenClaw so a
+# Installs OS packages, a Python venv and this repo (at SENTINEL_REF), which brings the
+# marketpigeon CLI (the `sentinel` command), runs the readiness gate (`sentinel health`:
+# the DynamoDB tables and CMC; then the backup bucket), then installs OpenClaw. The gate runs before OpenClaw so a
 # bad key or missing table fails within minutes. ~/sentinel/.ready is written when the
 # gate passed and the OpenClaw installer finished; whether `openclaw` is on PATH is only
 # warned about (the installer may set PATH for login shells only), so check it with
@@ -90,7 +90,8 @@ echo "[5/6] Readiness gate (retries transient failures for up to ${GATE_WAIT_S}s
 # sudo resets the environment, so pass the settings the package reads explicitly.
 if ! sudo -u "${AGENT_USER}" -H env AWS_REGION="${AWS_REGION}" \
   OPENCLAW_S3_BUCKET="${OPENCLAW_S3_BUCKET}" SENTINEL_LOG_LEVEL=INFO \
-  "${SENTINEL_DIR}/venv/bin/sentinel" health --wait "${GATE_WAIT_S}"; then
+  "${SENTINEL_DIR}/venv/bin/sentinel" health --wait "${GATE_WAIT_S}" ||
+  ! aws s3api head-bucket --bucket "${OPENCLAW_S3_BUCKET}" --region "${AWS_REGION}"; then
   echo "=== NOT READY: see the health report above. OpenClaw was not installed." >&2
   echo "    Fix the cause, then rerun the whole bootstrap as root:" >&2
   echo "    sudo cloud-init single --name scripts_user --frequency always" >&2

@@ -13,11 +13,11 @@ import time
 from datetime import UTC, datetime
 
 import requests
+from marketpigeon import aws, net
+from marketpigeon.data import SourceError
 from pydantic import BaseModel, ValidationError
 
-from sentinel import aws, net
-from sentinel.config import get_settings
-from sentinel.data import SourceError
+from sentinel.config import LLM_PRICES
 from sentinel.llm import LLMError, Usage, reason
 
 URL = "https://api.deepseek.com/chat/completions"
@@ -68,7 +68,7 @@ def call[T: BaseModel](
         raise LLMError(f"deepseek answer not in the schema: {exc.errors()[0]['msg']}") from exc
     u = data["usage"]
     hit = u.get("prompt_cache_hit_tokens", 0)
-    price_in, price_out = get_settings().llm_prices[model]
+    price_in, price_out = LLM_PRICES[model]
     cost = (
         (u["prompt_tokens"] - hit * (1 - CACHE_HIT)) * price_in + u["completion_tokens"] * price_out
     ) / 1e6

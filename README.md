@@ -52,7 +52,8 @@ It is important to understand that this repository contains the core, shareable 
 
 | Path | What is in it |
 | --- | --- |
-| [`sentinel/`](sentinel/README.md) | The CLI: commands, keys it needs, settings |
+| [marketpigeon](https://github.com/beistroff/marketpigeon) (own repo) | The CLI the agent runs as `sentinel`: commands, keys it needs, settings |
+| [`sentinel/`](sentinel/README.md) | The model experiment and Naive Bayes, on top of it |
 | [`openclaw/`](openclaw/README.md) | The agent's workspace, and how I bootstrap and onboard it on my instance |
 | [`terraform/`](terraform/README.md) | My AWS setup as an example: state bucket, DynamoDB, IAM, EC2 |
 | `ops/` | Backup, share-sync and system report scripts |
@@ -73,7 +74,7 @@ sentinel snapshot ETH                               # public data, no key
 
 Keys belong in a secure secret store, never in the code: the macOS Keychain or Windows Credential Manager on a local machine, or Azure Key Vault, GCP Secret Manager or AWS SSM Parameter Store in the cloud. `sentinel` reads them from SSM for now.
 
-In my setup they are `SecureString` parameters under `/sentinel/` (the names are in the [sentinel README](sentinel/README.md#what-it-needs)). Keep them out of your shell history:
+In my setup they are `SecureString` parameters under `/sentinel/` (the names are in [marketpigeon's AWS notes](https://github.com/beistroff/marketpigeon/blob/main/docs/aws.md)). Keep them out of your shell history:
 
 ```bash
 read -s KEY   # paste the key, press Enter

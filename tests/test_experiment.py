@@ -5,14 +5,15 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from marketpigeon.data import SourceError
+from marketpigeon.predict.validator import PredictionOut
+from marketpigeon.store.sim import PredictionRepo
+from marketpigeon.views import prediction
 
 from sentinel import views
-from sentinel.data import SourceError
 from sentinel.llm import LLMError, Usage, anthropic_, deepseek, gemini, openai_
 from sentinel.nb.check import Check
 from sentinel.predict import gate, runner
-from sentinel.predict.validator import PredictionOut
-from sentinel.store.sim import PredictionRepo
 
 NOW = datetime(2026, 10, 17, 12, 20, tzinfo=UTC)  # the `trending` clock: the 08 slot
 
@@ -79,7 +80,7 @@ def test_run_calls_every_arm_once_per_slot(trending, tables, tmp_path, monkeypat
         200,
     )
     assert xrp.snapshot["btc_regime"] == "risk_on" and xrp.snapshot_ref == "2026-10-17T12:20:00Z"
-    shown = json.loads(json.dumps(views.prediction(xrp).data))  # what `predict show` prints
+    shown = json.loads(json.dumps(prediction(xrp).data))  # what `predict show` prints
     assert (shown["tokens_in"], shown["cost_usd"], shown["latency_ms"]) == (1000, 0.0002, 900)
     snap = tables.get_item(
         TableName="sentinel-sim", Key={"PK": {"S": "SNAP#XRP"}, "SK": {"S": xrp.snapshot_ref}}
@@ -167,7 +168,7 @@ def test_gated_arm_rechecks_only_when_nb_disagrees(trending, tables, tmp_path, m
         True,
     )
     assert xrp.nb_p_up == Decimal("0.4") and xrp.prompt_hash != preds["XRP", "A"].prompt_hash
-    assert json.loads(json.dumps(views.prediction(xrp).data))["nb_p_up"] == 0.4
+    assert json.loads(json.dumps(prediction(xrp).data))["nb_p_up"] == 0.4
     assert (sol.action, sol.gate_triggered, sol.revised, sol.tokens_in) == ("BUY", False, False, 0)
 
 
