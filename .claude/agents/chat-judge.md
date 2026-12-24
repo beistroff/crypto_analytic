@@ -65,7 +65,7 @@ Done when every claim has a verdict and both calls have an outcome or "horizon n
 Each wrong claim or broken rule gets one **cause**, and the cause picks the fix:
 
 - **Instructions:** the rule is missing or vague, or two files disagree. Fix: the file and the smallest new wording, with the old line quoted.
-- **Data:** a tool returned a wrong, missing or confusing field (for `sentinel`, read the command in `sentinel/views.py` and its source module). Fix: a one-line gap naming the field.
+- **Data:** a tool returned a wrong, missing or confusing field (for `sentinel`, read the command in `.venv/Lib/site-packages/marketpigeon/views/` and its source module; the fix goes to the marketpigeon repo). Fix: a one-line gap naming the field.
 - **Model:** the rule and the data were clear and the agent still slipped. Fix: none in text; once it recurs, it is evidence for the model choice.
 - **Question:** the user's message allowed two readings. Fix: the question the agent should have asked back.
 
