@@ -56,6 +56,7 @@ def _isolated_env(request, monkeypatch, tmp_path):
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
     monkeypatch.setenv("AWS_SESSION_TOKEN", "testing")
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    monkeypatch.setenv("SENTINEL_KEYS", "/sentinel/")
     monkeypatch.setenv("SENTINEL_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.setenv("SENTINEL_PAPER_DIR", str(tmp_path / "paper"))
 

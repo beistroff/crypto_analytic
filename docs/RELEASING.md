@@ -10,6 +10,7 @@ Manual test cases run the branch's install of `sentinel` with keys from aws-vaul
 
 ```powershell
 $env:Path = "$PWD\.venv\Scripts;$env:Path"
+$env:SENTINEL_KEYS = "/sentinel/"; $env:SENTINEL_JOURNAL = "dynamodb"
 aws-vault exec sentinel-deploy -- sentinel market scan --limit 10 --format telegram
 ```
 

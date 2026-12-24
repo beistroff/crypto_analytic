@@ -39,7 +39,7 @@ flowchart LR
     User -.->|"trades by hand"| Exchange["Crypto exchange"]
 ```
 
-**What works today:** market data from public sources runs on any machine with no account. Keys, journals and backups are built for AWS so far; other stores and a local option are planned.
+**What works today:** market data from public sources runs on any machine with no account. Keys can come from environment variables and the trade journal from a local file; watches, predictions and backups are built for AWS so far.
 
 ## Agent context and knowledge sharing
 
@@ -72,9 +72,9 @@ sentinel snapshot ETH                               # public data, no key
 
 `make test` and `make lint` run the tests (no network) and ruff.
 
-Keys belong in a secure secret store, never in the code: the macOS Keychain or Windows Credential Manager on a local machine, or Azure Key Vault, GCP Secret Manager or AWS SSM Parameter Store in the cloud. `sentinel` reads them from SSM for now.
+Keys belong in a secure secret store, never in the code: the macOS Keychain or Windows Credential Manager on a local machine, or Azure Key Vault, GCP Secret Manager or AWS SSM Parameter Store in the cloud. `sentinel` reads them from environment variables, or from SSM when `SENTINEL_KEYS` holds their path.
 
-In my setup they are `SecureString` parameters under `/sentinel/` (the names are in [marketpigeon's AWS notes](https://github.com/beistroff/marketpigeon/blob/main/docs/aws.md)). Keep them out of your shell history:
+In my setup they are `SecureString` parameters under `/sentinel/`, so `SENTINEL_KEYS=/sentinel/` (the names are in [marketpigeon's AWS notes](https://github.com/beistroff/marketpigeon/blob/main/docs/aws.md)). Keep them out of your shell history:
 
 ```bash
 read -s KEY   # paste the key, press Enter
