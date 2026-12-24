@@ -59,7 +59,12 @@ Done by hand over SSM once bootstrap has finished (`~/sentinel/.ready` exists). 
    done
    ```
 9. Workspace: copy `SOUL.md`, `IDENTITY.md`, `AGENTS.md`, `TOOLS.md`, `skills/` and `memory/lessons_learned.md` from `~/sentinel/src/openclaw/workspace/` into `~/.openclaw/workspace/`, write `USER.md` from `USER.md.example` by hand (it stays on the instance), and delete `BOOTSTRAP.md`.
-10. Run `openclaw config validate && systemctl --user start openclaw-gateway.service`. In Telegram send `/new`, then "run a health check".
+10. Tell `sentinel` where the keys and the trade journal are. The gateway is a service and does not read `/etc/profile.d`, so the settings go in its own file; without `SENTINEL_JOURNAL` the agent sees an empty portfolio, with no error:
+    ```bash
+    printf '\nSENTINEL_KEYS=/sentinel/\nSENTINEL_JOURNAL=dynamodb\n' >> ~/.openclaw/.env
+    openclaw config validate && systemctl --user start openclaw-gateway.service
+    ```
+    In Telegram send `/new`, then "run `sentinel config show`" (it must show `/sentinel/` and `dynamodb`) and "run a health check".
 11. Watch alerts (plan 1.9): an OpenClaw command automation runs `sentinel watch check` every 15 minutes with no model call. A hit prints a short alert, which goes to your Telegram chat; a quiet run prints `NO_REPLY` and sends nothing. `SENTINEL_LOG_LEVEL=ERROR` keeps routine warnings (stderr) out of the chat.
     ```bash
     openclaw automations add --name "Watch check" --every 15m --command-argv '["/home/ubuntu/sentinel/venv/bin/sentinel","watch","check","--format","telegram"]' --command-env SENTINEL_LOG_LEVEL=ERROR --timeout-seconds 120 --announce --channel telegram --to "$(aws ssm get-parameter --region us-east-1 --name /sentinel/telegram_user_id --with-decryption --query Parameter.Value --output text)"

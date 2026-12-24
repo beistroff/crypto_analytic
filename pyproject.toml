@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 # The CLI the agent runs (the `sentinel` and `pigeon` commands) lives in its own repo.
 dependencies = [
-    "marketpigeon @ git+https://github.com/beistroff/marketpigeon@v0.1.0",
+    "marketpigeon @ git+https://github.com/beistroff/marketpigeon@v0.4.0",
 ]
 
 [project.optional-dependencies]

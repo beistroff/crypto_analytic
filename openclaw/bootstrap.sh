@@ -71,6 +71,8 @@ cat > /etc/profile.d/sentinel.sh <<ENVEOF
 export OPENCLAW_S3_BUCKET='${OPENCLAW_S3_BUCKET}'
 export AWS_REGION='${AWS_REGION}'
 export AWS_DEFAULT_REGION='${AWS_REGION}'
+export SENTINEL_KEYS=/sentinel/
+export SENTINEL_JOURNAL=dynamodb
 ENVEOF
 chmod 644 /etc/profile.d/sentinel.sh
 
@@ -90,6 +92,7 @@ echo "[5/6] Readiness gate (retries transient failures for up to ${GATE_WAIT_S}s
 # sudo resets the environment, so pass the settings the package reads explicitly.
 if ! sudo -u "${AGENT_USER}" -H env AWS_REGION="${AWS_REGION}" \
   OPENCLAW_S3_BUCKET="${OPENCLAW_S3_BUCKET}" SENTINEL_LOG_LEVEL=INFO \
+  SENTINEL_KEYS=/sentinel/ SENTINEL_JOURNAL=dynamodb \
   "${SENTINEL_DIR}/venv/bin/sentinel" health --wait "${GATE_WAIT_S}" ||
   ! aws s3api head-bucket --bucket "${OPENCLAW_S3_BUCKET}" --region "${AWS_REGION}"; then
   echo "=== NOT READY: see the health report above. OpenClaw was not installed." >&2
