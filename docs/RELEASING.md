@@ -2,7 +2,7 @@
 
 One roadmap step (`docs/IMPLEMENTATION_PLAN.md`, section 0.2) is one branch, one PR and one release. A PR that touches DynamoDB or the instance merges only after its manual test cases pass.
 
-The `sentinel` command comes from [marketpigeon](https://github.com/beistroff/marketpigeon), which has its own [release steps](https://github.com/beistroff/marketpigeon/blob/main/docs/RELEASING.md). To ship a CLI change, release it there, then change the pinned tag in `pyproject.toml` here in a PR.
+The `sentinel` command comes from [marketpigeon](https://github.com/beistroff/marketpigeon), which has its own releases. To ship a CLI change, release it there, then change the pinned tag in `pyproject.toml` here in a PR.
 
 ## 1. Run `sentinel` on the laptop
 
